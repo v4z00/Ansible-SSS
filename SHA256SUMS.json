@@ -1,20 +1,32 @@
 {
   "files": {
+    ".ansible-lint": {
+      "mode": "0644",
+      "sha256": "dda171deb69354f85fd11b6d9c5edf615ff5af7b1325fe6e2c38bb7434dffab7"
+    },
     ".githooks/pre-commit": {
       "mode": "0755",
       "sha256": "38215db8fa4fe03b26398aef02494a4a8b3c148cf0c738d583b1f4f3e1f2b2ef"
     },
     ".githooks/pre-push": {
       "mode": "0755",
-      "sha256": "4835138a6b7effa341e5ad82a2fd0e5c6c43280b8b850e86590d4ee22f8ee1a5"
+      "sha256": "1a5a22f26686a9413be643626847af141e1cfa46e0d3e99ee2bfa0894fd5af36"
     },
     ".githooks/staging_manifest.py": {
       "mode": "0644",
-      "sha256": "3641d93fceea27b90f4190dda5c3339f135ede310cf616cc842ba016f7af25dd"
+      "sha256": "8c7b47044486f20bbc0207838e18ee12f826fe383fef61a3c8e39937543d1dd9"
+    },
+    ".github/workflows/ci.yml": {
+      "mode": "0644",
+      "sha256": "ac557f2e8395cecac8d27a5587c79e1b2ddb74f7efb935d2f18fe23845a41c57"
     },
     ".gitignore": {
       "mode": "0644",
       "sha256": "ba0c49071fe00c86a5a9af6c74f838f3915a4f3d5b0ac00b19e02ea98c597aeb"
+    },
+    "CHANGELOG.md": {
+      "mode": "0644",
+      "sha256": "6b257faa22e2f1f998b5cb6f89f696ef0f9d9a700acb035ee43742a4efdc6105"
     },
     "LICENSE": {
       "mode": "0644",
@@ -22,11 +34,15 @@
     },
     "README.de.md": {
       "mode": "0644",
-      "sha256": "5ca46cc64c2e8b80bf94e958327c932aacf0a0770fb4e0aba137ad752e170404"
+      "sha256": "0fb10aa1b303c53e5ac714b2ba5758d2926beb8c531bfc5c0ed2b8f467c0b998"
     },
     "README.md": {
       "mode": "0644",
-      "sha256": "d9f928490cb8e977230d24b2b7dd972c3c3298430e1e2e51a6f34e823fd13c7e"
+      "sha256": "4bd36d0093e051a1226fa3dfc0d9f82bcf6b1a253ae1e3369b74b2532cbb9679"
+    },
+    "SECURITY.md": {
+      "mode": "0644",
+      "sha256": "d27a70d58cdf178678fff106553c54f1ba14c77b878d0c02e9375deff44d74b1"
     },
     "VERSION.txt": {
       "mode": "0644",
@@ -134,7 +150,7 @@
     },
     "tests/test_sss.py": {
       "mode": "0644",
-      "sha256": "5752ccb4c1e24052b5fb4b94d17099157736607612071520eae4b7e818f87882"
+      "sha256": "d06c13447dbcee89721db2383a5326cdb25291d595048c7dce3485c2315a1185"
     }
   },
   "profile": "SSS",

@@ -11,6 +11,7 @@ import tempfile
 
 MANIFEST = 'SHA256SUMS.json'
 PUBLIC = set('''
+.ansible-lint .github/workflows/ci.yml CHANGELOG.md SECURITY.md
 .githooks/pre-commit .githooks/pre-push .githooks/staging_manifest.py
 .gitignore LICENSE README.de.md README.md VERSION.txt controller-addon.json
 examples/config.yml.example examples/trustees.yml.example
