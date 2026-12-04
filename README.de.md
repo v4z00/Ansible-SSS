@@ -2,6 +2,8 @@
 
 # Ansible-SSS
 
+[![CI (staging)](https://github.com/v4z00/Ansible-SSS/actions/workflows/ci.yml/badge.svg?branch=staging)](https://github.com/v4z00/Ansible-SSS/actions/workflows/ci.yml?query=branch%3Astaging)
+
 Mit diesem Werkzeug können Vertrauenspersonen einen Zugang gemeinsam wiederherstellen. Jede Person erhält einen eigenen Brief. Wie viele Briefe für das Vaultwarden-Master-Passwort oder den getrennten Infrastrukturzugang nötig sind, legst du selbst fest. Der Master-Satz kann außerdem einen TOTP-Einrichtungsschlüssel oder 2FA-Wiederherstellungscode enthalten.
 
 ## Wie eine Wiederherstellung abläuft
