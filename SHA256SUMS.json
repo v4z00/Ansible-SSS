@@ -14,7 +14,7 @@
     },
     ".githooks/staging_manifest.py": {
       "mode": "0644",
-      "sha256": "8c7b47044486f20bbc0207838e18ee12f826fe383fef61a3c8e39937543d1dd9"
+      "sha256": "6bed88aa20f39ca7dee592781aa0c6f9da0a15288e6faf681ea92cd09987911d"
     },
     ".github/workflows/ci.yml": {
       "mode": "0644",
@@ -62,7 +62,7 @@
     },
     "files/generate.py": {
       "mode": "0644",
-      "sha256": "709dbaf0408750b241b2c2e42c6ba7380eaced3f0b8cac89f783dba3635fcb0f"
+      "sha256": "dae0e285b81265096258f4e0c8282f6f3e55a58177857bc83b1217786ab1ff4e"
     },
     "files/install-voraussetzungen.ps1": {
       "mode": "0644",
@@ -78,7 +78,7 @@
     },
     "files/recover.py": {
       "mode": "0644",
-      "sha256": "58450251cc7d806cbe94fd6123ac8bd7c3bdcef47c27cb26e0c2a70c897bd2d2"
+      "sha256": "2093346a559be411fea7dba7245508ec68dcb59ad4c52daff0660b00421ba7d9"
     },
     "files/start-html.bat": {
       "mode": "0644",
@@ -124,6 +124,10 @@
       "mode": "0755",
       "sha256": "e396fbceeba69b6a4d4a00ba73f9b7e7bedb78736fb6326218cde008dab2b11e"
     },
+    "ruff.toml": {
+      "mode": "0644",
+      "sha256": "238254988676840e345ed1374abea15f7ae4c577baa0c8786bfa327ca0971be5"
+    },
     "run.sh": {
       "mode": "0755",
       "sha256": "8881a2eb68be52e83f991b72398c567606f74cafa6e73673c2822589c6a5375b"
@@ -142,15 +146,15 @@
     },
     "tests/test_addon.py": {
       "mode": "0644",
-      "sha256": "3195faa457b5e7db78a0d8fa9cbfc1716c3d8800e47d9ba713ffa3c701deb5f3"
+      "sha256": "c3c7da11230001c93cd5239e92409493a331029ca44cafd09f671ead7dc1153d"
     },
     "tests/test_launcher.py": {
       "mode": "0644",
-      "sha256": "a0111669b0dddb1240fea33625500fb20729b8f7c80e78ba3f664a8fbe38fd36"
+      "sha256": "cbd9f3bd581db506be5c7041e85b079f5f3ab3eb0e3d9c547a5763e11d8bc077"
     },
     "tests/test_sss.py": {
       "mode": "0644",
-      "sha256": "d06c13447dbcee89721db2383a5326cdb25291d595048c7dce3485c2315a1185"
+      "sha256": "e369ed4a25a9aeb07df45d381c39e57b2009a86e1619766fc00088586d938877"
     }
   },
   "profile": "SSS",

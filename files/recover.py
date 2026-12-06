@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Offline recovery for SSS1 and SSS2 envelopes with Python and ssss."""
+
 import getpass
 import argparse
 import base64
@@ -32,8 +33,11 @@ MAX_BLOCKS = 9
 
 
 def validate_password(value):
-    if (not isinstance(value, str) or not 1 <= len(value.encode('utf-8')) <= 127
-            or any(ord(c) < 32 or ord(c) == 127 for c in value)):
+    if (
+        not isinstance(value, str)
+        or not 1 <= len(value.encode('utf-8')) <= 127
+        or any(ord(c) < 32 or ord(c) == 127 for c in value)
+    ):
         raise ValueError('Passwords must contain 1–127 UTF-8 bytes without control characters.')
 
 
@@ -96,8 +100,9 @@ def run_ssss(program, args, value):
     executable = shutil.which(program)
     if not executable:
         raise ValueError(f'Install the ssss package on the recovery computer to provide {program}.')
-    result = subprocess.run([executable, *args], input=value, text=True,
-                            encoding='ascii', capture_output=True, timeout=60, check=False)
+    result = subprocess.run(  # noqa: S603 - Resolve the known ssss executable and pass arguments separately.
+        [executable, *args], input=value, text=True, encoding='ascii', capture_output=True, timeout=60, check=False
+    )
     if result.returncode:
         # stderr may contain secrets; never propagate it into errors or logs.
         raise ValueError(f'{program} failed. Check the shares and installation.')
@@ -141,8 +146,7 @@ def combine_block(raw_parts, threshold):
         raise ValueError('Inconsistent share lengths.')
     result = run_ssss('ssss-combine', ['-t', str(threshold), '-x', '-Q'], '\n'.join(raw_parts) + '\n')
     # ssss writes the recovered value to stderr, even in quiet mode.
-    lines = [line for line in result.stderr.splitlines()
-             if re.fullmatch(r'[0-9a-fA-F]{16,256}', line)]
+    lines = [line for line in result.stderr.splitlines() if re.fullmatch(r'[0-9a-fA-F]{16,256}', line)]
     if len(lines) != 1:
         raise ValueError('Unexpected ssss-combine output.')
     payload = bytes.fromhex(lines[0]).lstrip(b'\x00')
@@ -156,7 +160,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--web', action='store_true', help='Open the offline recovery interface')
     parser.add_argument('--open-browser', action='store_true', help='With --web, open a local browser')
-    parser.add_argument('--stop-on-stdin-close', action='store_true', help='With --web, stop when the launcher closes stdin')
+    parser.add_argument(
+        '--stop-on-stdin-close', action='store_true', help='With --web, stop when the launcher closes stdin'
+    )
     parser.add_argument('--lang', choices=('en', 'de'), help='Initial language for the offline browser')
     args = parser.parse_args()
     if args.open_browser and not args.web:
@@ -167,7 +173,7 @@ def main():
         installer = Path(__file__).with_name('install-voraussetzungen.sh')
         if not installer.is_file():
             raise ValueError('Install ssss using the platform launcher.')
-        subprocess.run(['bash', str(installer)], check=True)
+        subprocess.run(['/bin/bash', str(installer)], check=True)  # noqa: S603 - Run the bundled installer.
         if not shutil.which('ssss-combine'):
             raise ValueError('ssss-combine is unavailable after installation.')
     if args.web:
@@ -194,7 +200,10 @@ def main():
         label = 'TOTP setup secret' if bundle['second_factor_type'] == 'totp' else '2FA recovery code'
         print('\n' + label + ':')
         print('>>> ' + bundle['second_factor'] + ' <<<')
-        print('Import the TOTP secret into a trusted authenticator. Use a recovery code only for the documented recovery procedure.')
+        print(
+            'Import the TOTP secret into a trusted authenticator. Use a recovery code only for the '
+            'documented recovery procedure.'
+        )
     if metadata[1] == 'master':
         print('\nMASTER: Use the documented Vaultwarden account, server and second factor.')
     else:
@@ -209,7 +218,12 @@ def create_server(language=None):
         language = preference.read_text(encoding='ascii').strip() if preference.is_file() else 'en'
     if language not in ('en', 'de'):
         raise ValueError('Choose en or de for the browser language.')
-    page = Path(__file__).with_name('notfall_entschluesselung.html').read_bytes().replace(b'<html lang="en">', b'<html lang="' + language.encode('ascii') + b'">', 1)
+    page = (
+        Path(__file__)
+        .with_name('notfall_entschluesselung.html')
+        .read_bytes()
+        .replace(b'<html lang="en">', b'<html lang="' + language.encode('ascii') + b'">', 1)
+    )
     token = secrets.token_urlsafe(32)
 
     class Handler(BaseHTTPRequestHandler):
@@ -227,7 +241,11 @@ def create_server(language=None):
             self.send_header('Cache-Control', 'no-store')
             self.send_header('Referrer-Policy', 'no-referrer')
             self.send_header('X-Content-Type-Options', 'nosniff')
-            self.send_header('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+            self.send_header(
+                'Content-Security-Policy',
+                "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src "
+                "'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+            )
             self.end_headers()
             self.wfile.write(body)
 
@@ -238,9 +256,11 @@ def create_server(language=None):
             self.respond(200, page, 'text/html; charset=utf-8')
 
         def do_POST(self):
-            if (self.headers.get('Host') != self.server.expected_host
-                    or self.headers.get('Origin') != 'http://' + self.server.expected_host
-                    or self.path != '/' + token + '/combine'):
+            if (
+                self.headers.get('Host') != self.server.expected_host
+                or self.headers.get('Origin') != 'http://' + self.server.expected_host
+                or self.path != '/' + token + '/combine'
+            ):
                 self.respond(403, b'{}')
                 return
             try:
@@ -249,15 +269,25 @@ def create_server(language=None):
                     raise ValueError('Invalid request.')
                 data = json.loads(self.rfile.read(length))
                 values = data.get('shares')
-                if not isinstance(values, list) or not 2 <= len(values) <= 20 or any(not isinstance(v, str) for v in values):
+                if (
+                    not isinstance(values, list)
+                    or not 2 <= len(values) <= 20
+                    or any(not isinstance(v, str) for v in values)
+                ):
                     raise ValueError('Missing or invalid shares.')
                 kind = data.get('kind')
                 if not isinstance(kind, str) or kind not in ('infra', 'master'):
                     raise ValueError('Select infrastructure or master access.')
                 recovered = combine(values, kind=kind)
-                data = ({'secret': recovered['password'], 'second_factor_type': recovered['second_factor_type'],
-                         'second_factor': recovered['second_factor']} if isinstance(recovered, dict)
-                        else {'secret': recovered, 'second_factor_type': None, 'second_factor': None})
+                data = (
+                    {
+                        'secret': recovered['password'],
+                        'second_factor_type': recovered['second_factor_type'],
+                        'second_factor': recovered['second_factor'],
+                    }
+                    if isinstance(recovered, dict)
+                    else {'secret': recovered, 'second_factor_type': None, 'second_factor': None}
+                )
                 self.respond(200, json.dumps(data).encode('utf-8'))
             except (ValueError, UnicodeError):
                 self.respond(400, b'{"error":"Invalid shares, selection or request."}')

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Generate personalized documents only below /root/rescue/SSS."""
+
 import argparse
 import datetime
 import getpass
@@ -33,9 +34,16 @@ def aliases(data, fields):
 
 
 def settings_for(settings):
-    options = aliases(settings, {'konfiguration_bestaetigt': 'confirmed', 'kontakt': 'contact',
-                                'datenorte': 'locations', 'master_anlass': 'master_purpose',
-                                'infra_anlass': 'infra_purpose'})
+    options = aliases(
+        settings,
+        {
+            'konfiguration_bestaetigt': 'confirmed',
+            'kontakt': 'contact',
+            'datenorte': 'locations',
+            'master_anlass': 'master_purpose',
+            'infra_anlass': 'infra_purpose',
+        },
+    )
     # Configurations created before language selection produced German letters.
     options.setdefault('language', 'de' if 'konfiguration_bestaetigt' in settings else 'en')
     if options['language'] not in ('de', 'en'):
@@ -52,7 +60,12 @@ def validate(config):
     if settings.get('confirmed') is not True:
         raise ValueError('Complete the private config and set confirmed to true.')
     for key in ('contact', 'locations', 'master_purpose', 'infra_purpose'):
-        if not isinstance(settings.get(key), str) or not settings[key].strip() or 'BITTE EINTRAGEN' in settings[key] or settings[key].strip() == 'REPLACE':
+        if (
+            not isinstance(settings.get(key), str)
+            or not settings[key].strip()
+            or 'BITTE EINTRAGEN' in settings[key]
+            or settings[key].strip() == 'REPLACE'
+        ):
             raise ValueError(f'Missing setting: {key}.')
     if not isinstance(people, list) or not people:
         raise ValueError('A trustee list is required.')
@@ -62,7 +75,10 @@ def validate(config):
         if not re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,63}', p['id']) or p['id'] in ids:
             raise ValueError('Invalid or duplicate trustee ID.')
         ids.add(p['id'])
-        if any(not isinstance(p[k], str) or not p[k].strip() or any(ord(ch) < 32 or ord(ch) == 127 for ch in p[k]) for k in ('first_name', 'last_name')):
+        if any(
+            not isinstance(p[k], str) or not p[k].strip() or any(ord(ch) < 32 or ord(ch) == 127 for ch in p[k])
+            for k in ('first_name', 'last_name')
+        ):
             raise ValueError('Enter the first and last names.')
         name = (p['first_name'].strip().casefold(), p['last_name'].strip().casefold())
         if name in names or 'beispiel' in name[0] or name[1] == 'ersetzen' or name[0] == 'example':
@@ -94,8 +110,9 @@ def split_bytes(raw, scheme):
     payload = b'\x01' + raw
     bits = max(64, len(payload) * 8)
     t, n = scheme['threshold'], scheme['shares']
-    result = run_ssss('ssss-split', ['-t', str(t), '-n', str(n), '-s', str(bits), '-x', '-Q'],
-                      payload.hex().zfill(bits // 4) + '\n')
+    result = run_ssss(
+        'ssss-split', ['-t', str(t), '-n', str(n), '-s', str(bits), '-x', '-Q'], payload.hex().zfill(bits // 4) + '\n'
+    )
     shares = result.stdout.splitlines()
     if len(shares) != n:
         raise ValueError('Unexpected number of generated shares.')
@@ -120,9 +137,8 @@ def split_bundle(bundle, run, scheme):
     if len(raw) > MAX_BUNDLE_BYTES:
         raise ValueError('Credential bundle exceeds the size limit.')
     t, n = scheme['threshold'], scheme['shares']
-    blocks = [split_bytes(raw[i:i + 127], scheme) for i in range(0, len(raw), 127)]
-    envelopes = [encode(run, 'master', t, n, '~'.join(block[j] for block in blocks), version='SSS2')
-                 for j in range(n)]
+    blocks = [split_bytes(raw[i : i + 127], scheme) for i in range(0, len(raw), 127)]
+    envelopes = [encode(run, 'master', t, n, '~'.join(block[j] for block in blocks), version='SSS2') for j in range(n)]
     for quorum in itertools.combinations(envelopes, t):
         if combine(quorum) != bundle:
             raise ValueError('Credential bundle verification failed before output.')
@@ -156,35 +172,75 @@ def document(person, settings, run, shares, language=None):
     lang = language or settings['language']
     if lang not in ('en', 'de'):
         raise ValueError('Unsupported letter language.')
+
     def message(en, de):
         return de if lang == 'de' else en
-    lines = [message('DIGITAL ESTATE & IT EMERGENCY', 'DIGITALER NACHLASS & IT-NOTFALL'),
-             f"{person['first_name']} {person['last_name']}", f"ID: {run}", '',
-             message('Keep this letter sealed and separate from the other shares. Report a damaged seal to the emergency contact.',
-                     'Bewahre den Brief verschlossen und getrennt von weiteren Teilen auf. Melde ein beschädigtes Siegel dem Notfallkontakt.'),
-             message('Emergency contact', 'Notfallkontakt'), settings['contact'],
-             message('Vaults and offline copies', 'Tresore und Offline-Kopien'), settings['locations'], '']
+
+    lines = [
+        message('DIGITAL ESTATE & IT EMERGENCY', 'DIGITALER NACHLASS & IT-NOTFALL'),
+        f"{person['first_name']} {person['last_name']}",
+        f"ID: {run}",
+        '',
+        message(
+            'Keep this letter sealed and separate from the other shares. Report a damaged seal to the '
+            'emergency contact.',
+            'Bewahre den Brief verschlossen und getrennt von weiteren Teilen auf. Melde ein beschädigtes '
+            'Siegel dem Notfallkontakt.',
+        ),
+        message('Emergency contact', 'Notfallkontakt'),
+        settings['contact'],
+        message('Vaults and offline copies', 'Tresore und Offline-Kopien'),
+        settings['locations'],
+        '',
+    ]
     for kind in ('master', 'infra'):
         number = person[kind + '_id']
         if number is False:
             continue
         scheme = settings[kind]
-        lines += [message('Vaultwarden master access', 'Vaultwarden-Masterzugang') if kind == 'master'
-                  else message('Infrastructure access', 'Infrastrukturzugang'),
-                  settings[kind + '_purpose'],
-                  message(f"Your share: {number} of {scheme['shares']}. Gather {scheme['threshold']} distinct shares from this set and category.",
-                          f"Dein Teil: {number} von {scheme['shares']}. Sammelt {scheme['threshold']} verschiedene Teile dieses Satzes und Bereichs."),
-                  message('Copy the entire share including its checksum and all blocks:', 'Den ganzen Teil mit Prüfsumme und allen Blöcken übernehmen:'),
-                  shares[kind][number - 1], '']
-    lines += [message('RECOVERY', 'WIEDERHERSTELLUNG'),
-              message('Open START-HERE.md and follow the steps on the prepared offline computer. Choose English in the browser.',
-                      'Öffne START-HIER.md am vorbereiteten Offline-Rechner und wähle Deutsch im Browser.'),
-              message('SSS2 master shares can recover a second factor. A TOTP setup secret belongs in your authenticator. Use a recovery code only in the documented account recovery process.',
-                      'SSS2-Masterteile können einen zweiten Faktor enthalten. Ein TOTP-Einrichtungsschlüssel gehört in den Authenticator. Einen Wiederherstellungscode nur im vorgesehenen Notfallverfahren verwenden.'),
-              message('Check access using the documented account and vault. Access to a separate KDBX depends on its own credentials.',
-                      'Prüft den Zugang mit dem dokumentierten Konto und Tresor. Für eine separate KDBX gelten deren eigene Zugangsdaten.'),
-              message('Keep shares, passwords and vault files out of chats, cloud tools and print queues.',
-                      'Schlüsselteile, Passwörter und Tresordateien aus Chats, Cloud-Diensten und Druckwarteschlangen heraushalten.')]
+        lines += [
+            message('Vaultwarden master access', 'Vaultwarden-Masterzugang')
+            if kind == 'master'
+            else message('Infrastructure access', 'Infrastrukturzugang'),
+            settings[kind + '_purpose'],
+            message(
+                f"Your share: {number} of {scheme['shares']}. Gather {scheme['threshold']} distinct "
+                "shares from this set and category.",
+                f"Dein Teil: {number} von {scheme['shares']}. Sammelt {scheme['threshold']} verschiedene "
+                "Teile dieses Satzes und Bereichs.",
+            ),
+            message(
+                'Copy the entire share including its checksum and all blocks:',
+                'Den ganzen Teil mit Prüfsumme und allen Blöcken übernehmen:',
+            ),
+            shares[kind][number - 1],
+            '',
+        ]
+    lines += [
+        message('RECOVERY', 'WIEDERHERSTELLUNG'),
+        message(
+            'Open START-HERE.md and follow the steps on the prepared offline computer. Choose English in the browser.',
+            'Öffne START-HIER.md am vorbereiteten Offline-Rechner und wähle Deutsch im Browser.',
+        ),
+        message(
+            'SSS2 master shares can recover a second factor. A TOTP setup secret belongs in your '
+            'authenticator. Use a recovery code only in the documented account recovery process.',
+            'SSS2-Masterteile können einen zweiten Faktor enthalten. Ein TOTP-Einrichtungsschlüssel '
+            'gehört in den Authenticator. Einen Wiederherstellungscode nur im vorgesehenen '
+            'Notfallverfahren verwenden.',
+        ),
+        message(
+            'Check access using the documented account and vault. Access to a separate KDBX depends on '
+            'its own credentials.',
+            'Prüft den Zugang mit dem dokumentierten Konto und Tresor. Für eine separate KDBX gelten '
+            'deren eigene Zugangsdaten.',
+        ),
+        message(
+            'Keep shares, passwords and vault files out of chats, cloud tools and print queues.',
+            'Schlüsselteile, Passwörter und Tresordateien aus Chats, Cloud-Diensten und '
+            'Druckwarteschlangen heraushalten.',
+        ),
+    ]
     return '\n'.join(lines) + '\n'
 
 
@@ -192,12 +248,14 @@ def render_html(text, language='en'):
     if language not in ('en', 'de'):
         raise ValueError('Unsupported letter language.')
     title = 'Persönlicher Notfallbrief' if language == 'de' else 'Personal emergency letter'
-    return (f'<!doctype html><html lang="{language}"><meta charset="utf-8">'
-            '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'">'
-            f'<title>{title}</title><style>@page {{size:A4;margin:16mm}} '
-            'body{max-width:46rem;margin:auto;padding:1rem}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style>'
-            '<pre>' + html.escape(text) + '</pre></html>\n')
+    return (
+        f'<!doctype html><html lang="{language}"><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'">'
+        f'<title>{title}</title><style>@page {{size:A4;margin:16mm}} '
+        'body{max-width:46rem;margin:auto;padding:1rem}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style>'
+        '<pre>' + html.escape(text) + '</pre></html>\n'
+    )
 
 
 def secure_directory(path):
@@ -234,8 +292,11 @@ def generate(config, language=None):
         return
     secrets = {}
     for kind in ('master', 'infra'):
-        prompt = ('MASTER – current Vaultwarden master password: ' if kind == 'master'
-                  else 'INFRA – agreed infrastructure password: ')
+        prompt = (
+            'MASTER – current Vaultwarden master password: '
+            if kind == 'master'
+            else 'INFRA – agreed infrastructure password: '
+        )
         value = getpass.getpass(prompt)
         if value != getpass.getpass('Repeat password: '):
             raise ValueError('The passwords differ.')
@@ -245,9 +306,11 @@ def generate(config, language=None):
     bundle = prompt_second_factor(secrets['master'])
     print('Generating shares and testing every quorum …')
     shares = {
-        'master': split_bundle(bundle, run, config['settings']['master']) if bundle
-                  else split(secrets['master'], run, 'master', config['settings']['master']),
-        'infra': split(secrets['infra'], run, 'infra', config['settings']['infra'])}
+        'master': split_bundle(bundle, run, config['settings']['master'])
+        if bundle
+        else split(secrets['master'], run, 'master', config['settings']['master']),
+        'infra': split(secrets['infra'], run, 'infra', config['settings']['infra']),
+    }
     del secrets
     del bundle
     destination = BASE / 'ausgaben' / run
@@ -258,9 +321,14 @@ def generate(config, language=None):
         text = document(person, config['settings'], run, shares, language)
         write_private(destination / (person['id'] + '.txt'), text)
         write_private(destination / (person['id'] + '.html'), render_html(text, language))
-    manifest = {'satz_id': run, 'erstellt_utc': datetime.datetime.now(datetime.timezone.utc).isoformat(),
-                'format': 'SSS1 password or SSS2 master bundle / independent ssss hex blocks / diffusion enabled / 01 prefix',
-                'settings': config['settings'], 'people': config['people'], 'alle_quoren_geprueft': True}
+    manifest = {
+        'satz_id': run,
+        'erstellt_utc': datetime.datetime.now(datetime.UTC).isoformat(),
+        'format': 'SSS1 password or SSS2 master bundle / independent ssss hex blocks / diffusion enabled / 01 prefix',
+        'settings': config['settings'],
+        'people': config['people'],
+        'alle_quoren_geprueft': True,
+    }
     write_private(destination / 'manifest.json', json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')
     (destination / 'UNVOLLSTAENDIG').unlink()
     print(f'Created: {destination}')
@@ -272,15 +340,21 @@ def main():
     harden()
     parser = argparse.ArgumentParser()
     parser.add_argument('--validate', action='store_true', help='Validate installed settings')
-    parser.add_argument('--validate-file', type=Path, help='Validate a candidate private configuration before installing it')
+    parser.add_argument(
+        '--validate-file', type=Path, help='Validate a candidate private configuration before installing it'
+    )
     parser.add_argument('--lang', choices=('en', 'de'), help='Override the language for the new letters')
     args = parser.parse_args()
     path = args.validate_file or BASE / 'config.json'
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     with os.fdopen(fd, encoding='utf-8') as stream:
         info = os.fstat(fd)
-        if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_uid != os.geteuid()
-                or stat.S_IMODE(info.st_mode) & 0o077):
+        if (
+            not stat.S_ISREG(info.st_mode)
+            or info.st_nlink != 1
+            or info.st_uid != os.geteuid()
+            or stat.S_IMODE(info.st_mode) & 0o077
+        ):
             raise ValueError('Expected a regular private configuration file.')
         config = json.load(stream)
     if args.validate or args.validate_file:

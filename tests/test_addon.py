@@ -14,19 +14,34 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'files'))
-import generate
-import recover
+import generate  # noqa: E402 - Load the checkout-local test fixture.
+import recover  # noqa: E402 - Load the checkout-local test fixture.
 
 
 def options():
-    return {'confirmed': True, 'language': 'en', 'master': {'threshold': 2, 'shares': 3},
-            'infra': {'threshold': 4, 'shares': 5}, 'contact': 'Synthetic contact',
-            'locations': 'Test storage', 'master_purpose': 'First test', 'infra_purpose': 'Second test'}
+    return {
+        'confirmed': True,
+        'language': 'en',
+        'master': {'threshold': 2, 'shares': 3},
+        'infra': {'threshold': 4, 'shares': 5},
+        'contact': 'Synthetic contact',
+        'locations': 'Test storage',
+        'master_purpose': 'First test',
+        'infra_purpose': 'Second test',
+    }
 
 
 def trustees():
-    return [{'id': f'p{i}', 'first_name': f'Test{i}', 'last_name': 'Fixture',
-             'master_id': i if i <= 3 else False, 'infra_id': i} for i in range(1, 6)]
+    return [
+        {
+            'id': f'p{i}',
+            'first_name': f'Test{i}',
+            'last_name': 'Fixture',
+            'master_id': i if i <= 3 else False,
+            'infra_id': i,
+        }
+        for i in range(1, 6)
+    ]
 
 
 class Addon(unittest.TestCase):
@@ -36,8 +51,10 @@ class Addon(unittest.TestCase):
         with self.assertRaises(ValueError):
             generate.settings_for({**cfg['settings'], 'kontakt': 'Different'})
         shares = {'master': ['m1', 'm2', 'm3'], 'infra': ['i1', 'i2', 'i3', 'i4', 'i5']}
-        for language, text, guide in [('en', 'Gather 4 distinct shares', 'START-HERE.md'),
-                                      ('de', 'Sammelt 4 verschiedene Teile', 'START-HIER.md')]:
+        for language, text, guide in [
+            ('en', 'Gather 4 distinct shares', 'START-HERE.md'),
+            ('de', 'Sammelt 4 verschiedene Teile', 'START-HIER.md'),
+        ]:
             cfg['settings']['language'] = language
             output = generate.document(cfg['people'][4], cfg['settings'], 'a' * 32, shares)
             self.assertIn(text, output)
@@ -60,9 +77,14 @@ class Addon(unittest.TestCase):
             self.assertEqual(private.stat().st_mode & 0o777, 0o600)
             with self.assertRaises(FileExistsError):
                 generate.write_private(private, 'duplicate')
+
             def validate(path):
-                return subprocess.run([sys.executable, str(ROOT / 'files/generate.py'), '--validate-file', str(path)],
-                                      capture_output=True, text=True).returncode
+                return subprocess.run(
+                    [sys.executable, str(ROOT / 'files/generate.py'), '--validate-file', str(path)],
+                    capture_output=True,
+                    text=True,
+                ).returncode
+
             self.assertEqual(validate(private), 0)
             alias = private.with_name('symlink')
             alias.symlink_to(private)
@@ -89,8 +111,9 @@ class Addon(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which('node'), 'requires Node.js to run the browser script')
     def test_browser_dynamic_quorums_both_languages_and_file_mode(self):
-        subprocess.run(['node', str(ROOT / 'tests/browser.cjs'),
-                        str(ROOT / 'files/notfall_entschluesselung.html')], check=True)
+        subprocess.run(
+            ['node', str(ROOT / 'tests/browser.cjs'), str(ROOT / 'files/notfall_entschluesselung.html')], check=True
+        )
 
     @unittest.skipUnless(shutil.which('ssss-combine') and shutil.which('ssss-split'), 'requires ssss')
     def test_http_language_and_nonstandard_quorums(self):
@@ -107,10 +130,14 @@ class Addon(unittest.TestCase):
                     self.assertEqual(page.status, 200)
                     self.assertIn(f'<html lang="{language}">'.encode(), page.read())
                     shares = generate.split('synthetic password', 'a' * 32, kind, {'threshold': t, 'shares': n})
-                    for values, expected in [(shares[:t-1], 400), (shares[:t], 200)]:
+                    for values, expected in [(shares[: t - 1], 400), (shares[:t], 200)]:
                         body = json.dumps({'shares': values, 'kind': kind})
-                        conn.request('POST', target.path + 'combine', body,
-                                     {'Content-Type': 'application/json', 'Origin': 'http://' + target.netloc})
+                        conn.request(
+                            'POST',
+                            target.path + 'combine',
+                            body,
+                            {'Content-Type': 'application/json', 'Origin': 'http://' + target.netloc},
+                        )
                         response = conn.getresponse()
                         self.assertEqual(response.status, expected)
                         result = json.loads(response.read())

@@ -17,32 +17,56 @@ import recover
 
 
 def config():
-    return {'settings': {'konfiguration_bestaetigt': True,
-                         'master': {'threshold': 3, 'shares': 10},
-                         'infra': {'threshold': 2, 'shares': 6},
-                         'kontakt': 'Testkontakt', 'datenorte': 'Offline-USB',
-                         'master_anlass': 'Dauerhafter Ausfall', 'infra_anlass': 'IT-Notfall'},
-            'people': [{'id': f'p{i}', 'vorname': f'Test{i}', 'nachname': 'Testperson',
-                        'master_id': i, 'infra_id': i if i <= 6 else False} for i in range(1, 11)]}
+    return {
+        'settings': {
+            'konfiguration_bestaetigt': True,
+            'master': {'threshold': 3, 'shares': 10},
+            'infra': {'threshold': 2, 'shares': 6},
+            'kontakt': 'Testkontakt',
+            'datenorte': 'Offline-USB',
+            'master_anlass': 'Dauerhafter Ausfall',
+            'infra_anlass': 'IT-Notfall',
+        },
+        'people': [
+            {
+                'id': f'p{i}',
+                'vorname': f'Test{i}',
+                'nachname': 'Testperson',
+                'master_id': i,
+                'infra_id': i if i <= 6 else False,
+            }
+            for i in range(1, 11)
+        ],
+    }
 
 
 class Configuration(unittest.TestCase):
     def test_second_factor_prompt_normalizes_totp_and_preserves_password(self):
-        with patch('builtins.input', return_value='1'), \
-                patch('getpass.getpass', side_effect=['jbsw y3dp ehpk3pxp', 'JBSWY3DPEHPK3PXP']), \
-                contextlib.redirect_stdout(io.StringIO()) as output:
+        with (
+            patch('builtins.input', return_value='1'),
+            patch('getpass.getpass', side_effect=['jbsw y3dp ehpk3pxp', 'JBSWY3DPEHPK3PXP']),
+            contextlib.redirect_stdout(io.StringIO()) as output,
+        ):
             bundle = generate.prompt_second_factor(' slash / password ')
         self.assertEqual(bundle['password'], ' slash / password ')
         self.assertEqual(bundle['second_factor'], 'JBSWY3DPEHPK3PXP')
         self.assertNotIn(bundle['second_factor'], output.getvalue())
-        with patch('builtins.input', return_value='2'), \
-                patch('getpass.getpass', side_effect=['code-one', 'code-two']), \
-                contextlib.redirect_stdout(io.StringIO()), self.assertRaises(ValueError):
+        with (
+            patch('builtins.input', return_value='2'),
+            patch('getpass.getpass', side_effect=['code-one', 'code-two']),
+            contextlib.redirect_stdout(io.StringIO()),
+            self.assertRaises(ValueError),
+        ):
             generate.prompt_second_factor('password')
 
     def test_bundle_rejects_unsupported_or_invalid_factor(self):
-        for kind, value in [('api_secret', 'example'), ('totp', '123456'), ('totp', 'otpauth://example'),
-                            ('recovery_code', ''), ('recovery_code', 'x' * 129)]:
+        for kind, value in [
+            ('api_secret', 'example'),
+            ('totp', '123456'),
+            ('totp', 'otpauth://example'),
+            ('recovery_code', ''),
+            ('recovery_code', 'x' * 129),
+        ]:
             with self.subTest(kind=kind, value=value), self.assertRaises(ValueError):
                 recover.validate_bundle({'password': 'pw', 'second_factor_type': kind, 'second_factor': value})
 
@@ -75,8 +99,7 @@ class Configuration(unittest.TestCase):
 
     def test_personal_document_has_only_assigned_shares(self):
         cfg = config()
-        shares = {'master': [f'MASTER_{i}' for i in range(10)],
-                  'infra': [f'INFRA_{i}' for i in range(6)]}
+        shares = {'master': [f'MASTER_{i}' for i in range(10)], 'infra': [f'INFRA_{i}' for i in range(6)]}
         text = generate.document(cfg['people'][6], cfg['settings'], 'a' * 32, shares)
         self.assertIn('MASTER_6', text)
         self.assertNotIn('MASTER_5', text)
@@ -94,12 +117,15 @@ class Configuration(unittest.TestCase):
             recover.combine([first, first])
 
 
-@unittest.skipUnless(shutil.which('ssss-split') and shutil.which('ssss-combine'), 'requires ssss-split and ssss-combine')
+@unittest.skipUnless(
+    shutil.which('ssss-split') and shutil.which('ssss-combine'), 'requires ssss-split and ssss-combine'
+)
 class RealSSSS(unittest.TestCase):
     def test_bundles_all_default_master_quorums(self):
         for factor_type, password, factor in [
-                ('totp', '  ü / password " \\ 🔑 ' * 3, 'JBSWY3DPEHPK3PXP'),
-                ('recovery_code', '"' * 127, '\\' * 128)]:
+            ('totp', '  ü / password " \\ 🔑 ' * 3, 'JBSWY3DPEHPK3PXP'),
+            ('recovery_code', '"' * 127, '\\' * 128),
+        ]:
             bundle = {'password': password, 'second_factor_type': factor_type, 'second_factor': factor}
             shares = generate.split_bundle(bundle, 'd' * 32, {'threshold': 3, 'shares': 10})
             self.assertTrue(all(s.startswith('SSS2|') for s in shares))
@@ -111,8 +137,13 @@ class RealSSSS(unittest.TestCase):
                 recover.combine(shares[:3], kind='infra')
 
     def test_service_stops_when_launcher_disconnects(self):
-        process = subprocess.Popen([sys.executable, str(Path(recover.__file__)), '--web', '--stop-on-stdin-close'],
-                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        process = subprocess.Popen(
+            [sys.executable, str(Path(recover.__file__)), '--web', '--stop-on-stdin-close'],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
         try:
             # Drain output with communicate; closing stdin models the Windows starter exiting.
             stdout, stderr = process.communicate(timeout=10)
@@ -129,14 +160,18 @@ class RealSSSS(unittest.TestCase):
                 continue
             secret = "  Test-'\"-$()-Grüße-🔑  "
             shares = generate.split(secret, 'a' * 32, kind, scheme)
-            self.assertEqual(recover.combine(shares[-scheme['threshold']:]), secret)
-            self.assertEqual(recover.combine(shares[:scheme['threshold']], kind=kind), secret)
+            self.assertEqual(recover.combine(shares[-scheme['threshold'] :]), secret)
+            self.assertEqual(recover.combine(shares[: scheme['threshold']], kind=kind), secret)
             with self.assertRaises(ValueError):
-                recover.combine(shares[:scheme['threshold']], kind='master' if kind == 'infra' else 'infra')
-            self.assertEqual(recover.combine(['\n'.join(s[i:i+40] for i in range(0, len(s), 40))
-                                             for s in shares[:scheme['threshold']]]), secret)
+                recover.combine(shares[: scheme['threshold']], kind='master' if kind == 'infra' else 'infra')
+            self.assertEqual(
+                recover.combine(
+                    ['\n'.join(s[i : i + 40] for i in range(0, len(s), 40)) for s in shares[: scheme['threshold']]]
+                ),
+                secret,
+            )
             with self.assertRaises(ValueError):
-                recover.combine(shares[:scheme['threshold'] - 1])
+                recover.combine(shares[: scheme['threshold'] - 1])
 
     def test_lengths(self):
         for secret in ('x', 'x' * 127):
@@ -151,6 +186,7 @@ class RealSSSS(unittest.TestCase):
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         from urllib.parse import urlsplit
+
         parsed = urlsplit(url)
         connection = http.client.HTTPConnection(parsed.hostname, parsed.port, timeout=10)
         try:
@@ -158,30 +194,50 @@ class RealSSSS(unittest.TestCase):
             response = connection.getresponse()
             self.assertEqual(response.status, 200)
             self.assertEqual(response.getheader('Cache-Control'), 'no-store')
-            self.assertIn('Passwort wiederherstellen'.encode(), response.read())
+            self.assertIn(b'Passwort wiederherstellen', response.read())
             shares = generate.split('Web-Test-ä', 'c' * 32, 'infra', {'threshold': 2, 'shares': 3})
             body = json.dumps({'shares': shares[:2], 'kind': 'infra'})
-            connection.request('POST', parsed.path + 'combine', body, {'Content-Type': 'application/json', 'Origin': 'https://example.org'})
+            connection.request(
+                'POST',
+                parsed.path + 'combine',
+                body,
+                {'Content-Type': 'application/json', 'Origin': 'https://example.org'},
+            )
             response = connection.getresponse()
             self.assertEqual(response.status, 403)
             response.read()
-            connection.request('POST', parsed.path + 'combine', body, {'Content-Type': 'application/json', 'Origin': f'http://{parsed.netloc}'})
+            connection.request(
+                'POST',
+                parsed.path + 'combine',
+                body,
+                {'Content-Type': 'application/json', 'Origin': f'http://{parsed.netloc}'},
+            )
             response = connection.getresponse()
             self.assertEqual(response.status, 200)
             self.assertEqual(json.loads(response.read())['secret'], 'Web-Test-ä')
-            connection.request('POST', parsed.path + 'combine', json.dumps({'shares': shares[:2], 'kind': 'master'}),
-                               {'Content-Type': 'application/json', 'Origin': f'http://{parsed.netloc}'})
+            connection.request(
+                'POST',
+                parsed.path + 'combine',
+                json.dumps({'shares': shares[:2], 'kind': 'master'}),
+                {'Content-Type': 'application/json', 'Origin': f'http://{parsed.netloc}'},
+            )
             response = connection.getresponse()
             self.assertEqual(response.status, 400)
             self.assertIn('selection', json.loads(response.read())['error'])
             bundle = {'password': 'master / "ü"', 'second_factor_type': 'totp', 'second_factor': 'JBSWY3DPEHPK3PXP'}
             master = generate.split_bundle(bundle, 'e' * 32, {'threshold': 3, 'shares': 4})
-            connection.request('POST', parsed.path + 'combine', json.dumps({'shares': master[:3], 'kind': 'master'}),
-                               {'Content-Type': 'application/json', 'Origin': f'http://{parsed.netloc}'})
+            connection.request(
+                'POST',
+                parsed.path + 'combine',
+                json.dumps({'shares': master[:3], 'kind': 'master'}),
+                {'Content-Type': 'application/json', 'Origin': f'http://{parsed.netloc}'},
+            )
             response = connection.getresponse()
             self.assertEqual(response.status, 200)
-            self.assertEqual(json.loads(response.read()), {'secret': bundle['password'],
-                                                         'second_factor_type': 'totp', 'second_factor': bundle['second_factor']})
+            self.assertEqual(
+                json.loads(response.read()),
+                {'secret': bundle['password'], 'second_factor_type': 'totp', 'second_factor': bundle['second_factor']},
+            )
         finally:
             connection.close()
             server.shutdown()

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Generate and verify the public package against immutable Git blobs or the index."""
+
 import argparse
 import hashlib
 import json
@@ -10,23 +11,53 @@ import sys
 import tempfile
 
 MANIFEST = 'SHA256SUMS.json'
-PUBLIC = set('''
-.ansible-lint .github/workflows/ci.yml CHANGELOG.md SECURITY.md
-.githooks/pre-commit .githooks/pre-push .githooks/staging_manifest.py
-.gitignore LICENSE README.de.md README.md VERSION.txt controller-addon.json
-examples/config.yml.example examples/trustees.yml.example
-files/generate.py files/recover.py files/notfall_entschluesselung.html
-files/install-voraussetzungen.ps1 files/install-voraussetzungen.sh files/start-html.bat
-files/start-html.command files/start-html.ps1 files/start-html.sh
-guides/BEDIENUNGSANLEITUNG.md guides/GUIDE.md guides/START-HERE.md guides/START-HIER.md
-integration/sss.json integration/sss.sh integration/sss.md
-run.sh setup.yml start-generator.sh tests/test_launcher.py tests/test_sss.py
-tests/test_addon.py tests/browser.cjs
-'''.split())
+PUBLIC = set(
+    [
+        '.ansible-lint',
+        '.github/workflows/ci.yml',
+        'ruff.toml',
+        'CHANGELOG.md',
+        'SECURITY.md',
+        '.githooks/pre-commit',
+        '.githooks/pre-push',
+        '.githooks/staging_manifest.py',
+        '.gitignore',
+        'LICENSE',
+        'README.de.md',
+        'README.md',
+        'VERSION.txt',
+        'controller-addon.json',
+        'examples/config.yml.example',
+        'examples/trustees.yml.example',
+        'files/generate.py',
+        'files/recover.py',
+        'files/notfall_entschluesselung.html',
+        'files/install-voraussetzungen.ps1',
+        'files/install-voraussetzungen.sh',
+        'files/start-html.bat',
+        'files/start-html.command',
+        'files/start-html.ps1',
+        'files/start-html.sh',
+        'guides/BEDIENUNGSANLEITUNG.md',
+        'guides/GUIDE.md',
+        'guides/START-HERE.md',
+        'guides/START-HIER.md',
+        'integration/sss.json',
+        'integration/sss.sh',
+        'integration/sss.md',
+        'run.sh',
+        'setup.yml',
+        'start-generator.sh',
+        'tests/test_launcher.py',
+        'tests/test_sss.py',
+        'tests/test_addon.py',
+        'tests/browser.cjs',
+    ]
+)
 
 
 def git(*args):
-    return subprocess.check_output(['git', *args])
+    return subprocess.check_output(['/usr/bin/git', *args])  # noqa: S603 - Fixed Git executable and argument vector.
 
 
 def entries(ref):
@@ -42,9 +73,13 @@ def entries(ref):
         attrs, path = record.split(b'\t', 1)
         path = path.decode()
         mode, field, last = attrs.decode('ascii').split()
-        if ((path not in PUBLIC and path != MANIFEST) or path in result or
-                mode not in ('100644', '100755') or (ref == ':index' and last != '0') or
-                (ref != ':index' and field != 'blob')):
+        if (
+            (path not in PUBLIC and path != MANIFEST)
+            or path in result
+            or mode not in ('100644', '100755')
+            or (ref == ':index' and last != '0')
+            or (ref != ':index' and field != 'blob')
+        ):
             raise ValueError('Unexpected or unsafe package entry.')
         result[path] = (mode, field if ref == ':index' else last)
     if PUBLIC - result.keys():
@@ -56,8 +91,10 @@ def manifest(tree):
     hashes = {}
     for path in sorted(PUBLIC):
         mode, oid = tree[path]
-        hashes[path] = {'sha256': hashlib.sha256(git('cat-file', 'blob', oid)).hexdigest(),
-                        'mode': '0755' if mode == '100755' else '0644'}
+        hashes[path] = {
+            'sha256': hashlib.sha256(git('cat-file', 'blob', oid)).hexdigest(),
+            'mode': '0755' if mode == '100755' else '0644',
+        }
     return {'schema': 1, 'profile': 'SSS', 'files': hashes}
 
 
@@ -92,7 +129,11 @@ def main():
     actual = manifest(tree)
     if args.action == 'write':
         write_index((json.dumps(actual, indent=2, sort_keys=True) + '\n').encode())
-    elif MANIFEST not in tree or tree[MANIFEST][0] != '100644' or json.loads(git('cat-file', 'blob', tree[MANIFEST][1])) != actual:
+    elif (
+        MANIFEST not in tree
+        or tree[MANIFEST][0] != '100644'
+        or json.loads(git('cat-file', 'blob', tree[MANIFEST][1])) != actual
+    ):
         raise ValueError('Package manifest mismatch.')
     print(f'SSS integrity OK ({ref}, {len(PUBLIC)} files).')
 
