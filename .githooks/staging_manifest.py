@@ -14,6 +14,8 @@ MANIFEST = 'SHA256SUMS.json'
 PUBLIC = set(
     [
         '.ansible-lint',
+        '.github/CODEOWNERS',
+        '.github/dependabot.yml',
         '.github/workflows/ci.yml',
         'ruff.toml',
         'CHANGELOG.md',

@@ -14,7 +14,15 @@
     },
     ".githooks/staging_manifest.py": {
       "mode": "0644",
-      "sha256": "6bed88aa20f39ca7dee592781aa0c6f9da0a15288e6faf681ea92cd09987911d"
+      "sha256": "ad1aa44162f681ed5b5a27e5849bdda1b1c6832fb377f799ad6fc9f971eaac83"
+    },
+    ".github/CODEOWNERS": {
+      "mode": "0644",
+      "sha256": "e4c55bf3814163a055e6f3f22fc55859c3d7609f3b17a58656c020d19f38b314"
+    },
+    ".github/dependabot.yml": {
+      "mode": "0644",
+      "sha256": "ba3db4c171f8d66619e6d753c792eabb03a305291fb2df8b9676d889fa578ace"
     },
     ".github/workflows/ci.yml": {
       "mode": "0644",
@@ -26,7 +34,7 @@
     },
     "CHANGELOG.md": {
       "mode": "0644",
-      "sha256": "6b257faa22e2f1f998b5cb6f89f696ef0f9d9a700acb035ee43742a4efdc6105"
+      "sha256": "f2778576f67ea7ad6f8ca72fd8e29377e6794c58262ca9d4016114171929c91d"
     },
     "LICENSE": {
       "mode": "0644",
