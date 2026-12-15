@@ -32,12 +32,37 @@ The two `install -m` commands initialize new files. **On an existing system, kee
 Enter the real contact, storage locations and conditions for opening the letters. Assign IDs 1 through `shares` exactly once per category. Use `false` for a trustee without a share in that category. The example starts at 2 of 3 in each category. Each accepts 2–20 shares and up to 1,000 possible quorums. Choose `language: en` or `de`, then set `confirmed: true`.
 
 ```bash
+bash run.sh --check
 bash run.sh
 bash start-generator.sh --validate
 bash start-generator.sh
 ```
 
-Setup installs Ansible, Python and `ssss` as needed and prepares `/root/rescue/SSS` on this machine. Generation requires a private terminal. Every valid combination is tested before the letters are written. A run creates a new directory under `/root/rescue/SSS/ausgaben`. Each trustee gets only their own letter. Keep other letters, raw output and the generator configuration private. For a one-off language change, use `bash start-generator.sh --lang de`.
+Setup installs Ansible, Python and `ssss` as needed and prepares `/root/rescue/SSS` on this machine. `run.sh --check` needs an existing Ansible installation. The preview and the real setup both validate the private settings and the Python version before changing anything. The generator needs Python 3.11 or later (Debian 12, Ubuntu 24.04). `--validate` and `--cleanup` never install packages. Generation requires a private terminal. Every valid combination is tested before the letters are written. Each trustee gets only their own letter. Keep other letters, raw output and the generator configuration private. For a one-off language change, use `bash start-generator.sh --lang de`.
+
+### Export and automatic deletion
+
+All letters together form a complete plaintext key set. The generator keeps this set only during the export:
+
+1. A run creates one directory (mode 0700, files 0600) under `/root/rescue/SSS/ausgaben` and waits.
+2. Print the letters or copy them to encrypted removable storage, for example from a second root terminal. Copy `manifest.json` too if you need a record of the set. It contains names and settings without shares.
+3. Check the export, then type `EXPORTED`. The generator deletes the whole directory.
+
+Errors, Ctrl+C and a closed terminal also delete the set. In that case, generate a new one. A power failure, `SIGKILL` or a suspended process can leave files behind. The generator refuses to create another set until you remove them.
+
+**After upgrading from an earlier version,** delete the sets that older runs left behind. Check first that all letters have been distributed. The command lists the sets and asks for confirmation:
+
+```bash
+bash start-generator.sh --cleanup
+```
+
+If setup stops because Python is too old, run `sudo python3 files/generate.py --cleanup` from this checkout.
+
+### Backup exclusions
+
+Exclude `/root/rescue/SSS/ausgaben` from every file backup, snapshot replication and sync job on this machine. This project does not configure backup software. Set and test the exclusion there. A backup or VM snapshot taken during an export can contain every share.
+
+Deletion removes the files from the file system. It does not overwrite SSD cells, existing snapshots, backups or print queues. If an earlier set may have reached a backup, remove it there as well. If that is not possible, change the underlying credentials and generate new letters. Use an encrypted disk for the generator.
 
 ## Recover and verify access
 
@@ -65,7 +90,7 @@ The update covers all registered modules and installs the kit under `playbooks/s
 
 ## Development
 
-Work on `staging`. Enable the Git hooks with `git config core.hooksPath .githooks`. Install Python 3.9+, Node.js for the browser tests, Ansible and the two `ssss` programs. Run:
+Work on `staging`. Enable the Git hooks with `git config core.hooksPath .githooks`. Install Python 3.11+, Node.js for the browser tests, Ansible and the two `ssss` programs. Run:
 
 ```bash
 python3 -m unittest discover -s tests -v

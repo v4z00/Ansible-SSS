@@ -1,9 +1,13 @@
 import copy
 import http.client
 import json
+import os
 from pathlib import Path
 import shutil
+import signal
+import stat
 import sys
+import tempfile
 import threading
 import subprocess
 import unittest
@@ -115,6 +119,158 @@ class Configuration(unittest.TestCase):
             recover.combine([first, second])
         with self.assertRaises(ValueError):
             recover.combine([first, first])
+
+
+class PlaintextOutput(unittest.TestCase):
+    """Synthetic shares only. BASE always points to a temporary directory."""
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        base = Path(temporary.name)
+        self.output = base / 'ausgaben'
+        self.output.mkdir(mode=0o700)
+        self.console = io.StringIO()
+        for manager in (patch.object(generate, 'BASE', base), contextlib.redirect_stdout(self.console)):
+            manager.__enter__()
+            self.addCleanup(manager.__exit__, None, None, None)
+
+    def run_generate(self, *answers, **replacements):
+        def fake_split(secret, run, kind, scheme):
+            return [f'{kind}-synthetic-{i}' for i in range(scheme['shares'])]
+
+        mocks = {'split': fake_split, 'require_private_terminal': lambda: None, **replacements}
+        with (
+            patch.multiple(generate, **mocks),
+            patch.object(generate.shutil, 'which', return_value='/synthetic/ssss'),
+            patch('builtins.input', side_effect=['GENERATE', '0', *answers]) as self.input,
+            patch('getpass.getpass', side_effect=['one', 'one', 'two', 'two']) as self.getpass,
+        ):
+            generate.generate(config())
+
+    def test_collision_preserves_existing_set(self):
+        destination = self.output / ('a' * 32)
+        destination.mkdir(mode=0o700)
+        letter = destination / 'p1.txt'
+        letter.write_text('existing')
+        with self.assertRaises(FileExistsError):
+            generate.deliver(destination.name, {'p1.txt': 'replacement'})
+        self.assertEqual(letter.read_text(), 'existing')
+
+    def test_private_modes_and_deletion_after_confirmed_export(self):
+        seen = []
+
+        def export(prompt):
+            (directory,) = self.output.iterdir()
+            files = {path.name: stat.S_IMODE(path.stat().st_mode) for path in directory.iterdir()}
+            seen.append((stat.S_IMODE(directory.stat().st_mode), files))
+            return 'yes' if len(seen) == 1 else 'EXPORTED'
+
+        old_umask = os.umask(0)
+        try:
+            with patch('builtins.input', side_effect=export):
+                generate.deliver('a' * 32, {'p1.txt': 'synthetic', 'manifest.json': '{}'})
+        finally:
+            os.umask(old_umask)
+        # An unclear answer keeps the files available; only the confirmation deletes them.
+        self.assertEqual(seen, [(0o700, {'p1.txt': 0o600, 'manifest.json': 0o600})] * 2)
+        self.assertEqual(list(self.output.iterdir()), [])
+
+    def test_complete_generation_leaves_nothing_and_prints_no_shares(self):
+        self.run_generate('EXPORTED')
+        self.assertEqual(list(self.output.iterdir()), [])
+        self.assertIn('was deleted', self.console.getvalue())
+        self.assertNotIn('synthetic-', self.console.getvalue())
+
+    def test_failures_and_cancellation_delete_the_set(self):
+        for error in (KeyboardInterrupt, EOFError, OSError):
+            with self.subTest(error=error), self.assertRaises(error):
+                self.run_generate(error)
+            self.assertEqual(list(self.output.iterdir()), [])
+        original, calls = generate.write_private, []
+
+        def disk_full(path, content):
+            calls.append(path)
+            if len(calls) == 4:
+                raise OSError('synthetic disk full')
+            original(path, content)
+
+        with self.assertRaises(OSError):
+            self.run_generate(write_private=disk_full)
+        self.assertEqual(len(calls), 4)
+        self.assertEqual(list(self.output.iterdir()), [])
+
+    def test_signals_delete_the_set_and_restore_handlers(self):
+        for number in generate.STOP_SIGNALS:
+            before = signal.getsignal(number)
+
+            def send(prompt, number=number):
+                self.assertTrue(any(self.output.iterdir()))
+                os.kill(os.getpid(), number)
+                return 'EXPORTED'
+
+            with (
+                self.subTest(number=number),
+                patch('builtins.input', side_effect=send),
+                self.assertRaises(KeyboardInterrupt),
+            ):
+                generate.deliver('a' * 32, {'p1.txt': 'synthetic'})
+            self.assertEqual(list(self.output.iterdir()), [])
+            self.assertEqual(signal.getsignal(number), before)
+
+    def test_failed_deletion_is_reported_as_an_error(self):
+        with (
+            patch.object(generate.shutil, 'rmtree', side_effect=PermissionError),
+            self.assertRaisesRegex(generate.CleanupError, 'may remain'),
+        ):
+            self.run_generate('EXPORTED')
+        self.assertNotIn('was deleted', self.console.getvalue())
+
+    def test_old_python_stops_before_prompts_and_output(self):
+        for version in ((3, 9, 2), (3, 10, 12)):
+            with (
+                self.subTest(version=version),
+                patch.object(generate.sys, 'version_info', version),
+                self.assertRaisesRegex(ValueError, 'Python 3.11'),
+            ):
+                self.run_generate('EXPORTED')
+            self.input.assert_not_called()
+            self.getpass.assert_not_called()
+            self.assertEqual(list(self.output.iterdir()), [])
+        generate.check_python((3, 11, 0))
+
+    def test_rendering_failure_happens_before_output(self):
+        def fail(*args):
+            self.assertEqual(list(self.output.iterdir()), [])
+            raise ValueError('synthetic')
+
+        with self.assertRaises(ValueError), patch.object(generate, 'deliver') as deliver:
+            self.run_generate(render_html=fail)
+        deliver.assert_not_called()
+
+    def test_leftovers_block_generation_and_cleanup_requires_confirmation(self):
+        old = self.output / ('b' * 32)
+        old.mkdir()
+        (old / 'p1.txt').write_text('synthetic')
+        outside = generate.BASE / 'outside'
+        outside.mkdir()
+        (outside / 'keep').write_text('synthetic')
+        link = self.output / ('c' * 32)
+        link.symlink_to(outside)
+        with self.assertRaisesRegex(ValueError, '--cleanup'):
+            self.run_generate('EXPORTED')
+        self.getpass.assert_not_called()
+        with patch.object(generate, 'require_private_terminal'):
+            with patch('builtins.input', return_value='no'), self.assertRaises(ValueError):
+                generate.cleanup()
+            self.assertTrue((old / 'p1.txt').exists())
+            # Unknown entries and symlinks are reported, never followed or deleted.
+            with patch('builtins.input', return_value='DELETE'), self.assertRaisesRegex(ValueError, 'manually'):
+                generate.cleanup()
+            self.assertFalse(old.exists())
+            self.assertTrue((outside / 'keep').exists())
+            link.unlink()
+            generate.cleanup()
 
 
 @unittest.skipUnless(

@@ -32,12 +32,37 @@ Die beiden `install -m`-Befehle sind für die Ersteinrichtung. **Bei einem beste
 Trag Kontakt, Aufbewahrungsorte und Freigabeanlässe ein. Vergib pro Bereich jede Nummer von 1 bis `shares` genau einmal. `false` heißt, die Person erhält in diesem Bereich keinen Teil. Die Beispiele beginnen jeweils mit 2 von 3. Erlaubt sind 2 bis 20 Teile und höchstens 1.000 mögliche Kombinationen je Bereich. Wähle `language: de` oder `en` und bestätige mit `confirmed: true`.
 
 ```bash
+bash run.sh --check
 bash run.sh
 bash start-generator.sh --validate
 bash start-generator.sh
 ```
 
-Das Setup installiert bei Bedarf Ansible, Python und `ssss` und richtet `/root/rescue/SSS` lokal ein. Erzeuge die Briefe in einem privaten Terminal. Der Generator prüft jede zulässige Kombination und legt pro Lauf einen neuen Ordner unter `/root/rescue/SSS/ausgaben` an. Jede Person erhält nur ihren eigenen Brief. Für englische Briefe bei einem einzelnen Lauf genügt `bash start-generator.sh --lang en`.
+Das Setup installiert bei Bedarf Ansible, Python und `ssss` und richtet `/root/rescue/SSS` lokal ein. `run.sh --check` setzt ein vorhandenes Ansible voraus. Vorschau und Setup prüfen die privaten Einstellungen und die Python-Version, bevor sich etwas ändert. Der Generator benötigt Python ab 3.11 (Debian 12, Ubuntu 24.04). `--validate` und `--cleanup` installieren keine Pakete. Erzeuge die Briefe in einem privaten Terminal. Der Generator prüft jede zulässige Kombination, bevor er Briefe schreibt. Jede Person erhält nur ihren eigenen Brief. Für englische Briefe bei einem einzelnen Lauf genügt `bash start-generator.sh --lang en`.
+
+### Export und automatisches Löschen
+
+Alle Briefe zusammen ergeben einen vollständigen Schlüsselsatz im Klartext. Der Generator behält ihn nur während des Exports:
+
+1. Ein Lauf legt einen Ordner (Modus 0700, Dateien 0600) unter `/root/rescue/SSS/ausgaben` an und wartet.
+2. Drucke die Briefe oder kopiere sie auf einen verschlüsselten Wechseldatenträger, zum Beispiel über ein zweites Root-Terminal. Kopiere bei Bedarf auch `manifest.json` als Nachweis. Die Datei enthält Namen und Einstellungen, aber keine Schlüsselteile.
+3. Prüfe den Export und gib `EXPORTED` ein. Der Generator löscht den gesamten Ordner.
+
+Auch bei Fehlern, Strg+C oder geschlossenem Terminal wird der Satz gelöscht. Erzeuge dann einen neuen. Nach Stromausfall, `SIGKILL` oder bei einem angehaltenen Prozess können Dateien liegen bleiben. Der Generator erstellt erst wieder einen Satz, wenn sie entfernt sind.
+
+**Nach dem Update von einer älteren Version** die Sätze früherer Läufe löschen. Prüfe vorher, ob alle Briefe verteilt sind. Der Befehl listet die Sätze auf und fragt nach:
+
+```bash
+bash start-generator.sh --cleanup
+```
+
+Bricht das Setup wegen einer zu alten Python-Version ab, führe im Checkout `sudo python3 files/generate.py --cleanup` aus.
+
+### Backup-Ausschlüsse
+
+Schließe `/root/rescue/SSS/ausgaben` von allen Dateisicherungen, Snapshot-Replikationen und Synchronisationen dieses Rechners aus. Dieses Projekt konfiguriert keine Backup-Software. Richte den Ausschluss dort ein und teste ihn. Ein Backup oder VM-Snapshot während des Exports kann alle Teile enthalten.
+
+Das Löschen entfernt die Dateien aus dem Dateisystem. SSD-Zellen, vorhandene Snapshots, Backups und Druckwarteschlangen werden nicht überschrieben. Könnte ein früherer Satz in ein Backup gelangt sein, entferne ihn auch dort. Ist das nicht möglich, ändere die zugrunde liegenden Zugangsdaten und erzeuge neue Briefe. Nutze für den Generator einen verschlüsselten Datenträger.
 
 ## Im Notfall
 

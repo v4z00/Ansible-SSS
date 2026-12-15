@@ -95,6 +95,23 @@ class Addon(unittest.TestCase):
             os.link(private, private.with_name('hardlink'))
             self.assertNotEqual(validate(private), 0)
 
+    def test_preview_validates_settings_before_changes(self):
+        playbook = (ROOT / 'setup.yml').read_text()
+        task = playbook.index('--validate-stdin')
+        self.assertLess(playbook.index('check_mode: false', task), playbook.index('ansible.builtin.apt:'))
+        self.assertLess(task, playbook.index('ansible.builtin.file:'))
+        self.assertLess(task, playbook.index('ansible.builtin.copy:'))
+        invalid = {**options(), 'confirmed': False, 'contact': 'PRIVATE-MARKER'}
+        for settings, expected in [(options(), 0), (invalid, 1)]:
+            result = subprocess.run(
+                [sys.executable, '-B', str(ROOT / 'files/generate.py'), '--validate-stdin'],
+                input=json.dumps({'settings': settings, 'people': trustees()}),
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(result.returncode, expected, result.stderr)
+            self.assertNotIn('PRIVATE-MARKER', result.stdout + result.stderr)
+
     def test_addon_description_hashes_and_payload(self):
         desc = json.loads((ROOT / 'controller-addon.json').read_text())
         self.assertEqual(desc['replaces'], [])
