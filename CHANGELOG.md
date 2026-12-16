@@ -1,6 +1,6 @@
 # Changelog / Änderungsverlauf
 
-## s0.1.5 – 2026-12-16 – Safer setup, output and corrections / Sicherere Einrichtung, Ausgabe und Korrektur
+## 0.1.5 – 2026-12-16 – Safer setup, output and corrections / Sicherere Einrichtung, Ausgabe und Korrektur
 
 - Setup validates the complete kit before changing the installed one. A failed installation restores the previous kit and configuration.
 - A letter set appears under its final name only after every file has been checked and committed to disk. Incomplete sets stay in hidden `.work-` directories, which `--cleanup` also removes.
