@@ -14,7 +14,7 @@
     },
     ".githooks/staging_manifest.py": {
       "mode": "0644",
-      "sha256": "a4ee5a430cd0a166abd6883e9c983dfe57e5a520fd610931d8e7ec06a490d035"
+      "sha256": "37e2583e1f1f953a16a45c9c020ba42f96f24b97bb1cd36f853b44e40a03cfa3"
     },
     ".github/CODEOWNERS": {
       "mode": "0644",
@@ -36,17 +36,25 @@
       "mode": "0644",
       "sha256": "381d8661581f09bca29f4ef94a1ba9658ee4a49fad430b554a94f1099792ffa2"
     },
+    "INSTALL.de.md": {
+      "mode": "0644",
+      "sha256": "4fedf973bce64ebc67040eba49bb508859e3f746350a952e0703aea1e84b036c"
+    },
+    "INSTALL.md": {
+      "mode": "0644",
+      "sha256": "f756da2058d88dc8d97057cd62ef3901a46299acb00773d59425932919698f70"
+    },
     "LICENSE": {
       "mode": "0644",
       "sha256": "05fc5c2cb768e145ac6e8a5a170e73e97ac86acb6d66e03431f620be701d0829"
     },
     "README.de.md": {
       "mode": "0644",
-      "sha256": "592d64724679b1c20f9cd9723840f9bf008f366a5591659e915059e393f91f5f"
+      "sha256": "7ffa93ba4013792919dface0860e16f044fbf7a1b419d86f49ae2e199dd19212"
     },
     "README.md": {
       "mode": "0644",
-      "sha256": "5b7981c806a330bd191b81ea7aef82b214c026530d21dd75b9783147526bd3e6"
+      "sha256": "25ffff86c4bc413b9f3738fd5083a25a230763a0fcc389bb75d6170dacc3d476"
     },
     "SECURITY.md": {
       "mode": "0644",
@@ -110,19 +118,19 @@
     },
     "guides/BEDIENUNGSANLEITUNG.md": {
       "mode": "0644",
-      "sha256": "d0bbe4f6371ca10403c44a778dc99bb31c0f4804d3a85d5c964e2f2538a700ff"
+      "sha256": "05f7b5bd269f2b621427bef0f1b3ad109184e4191701c98c8dba0655fbd78e12"
     },
     "guides/GUIDE.md": {
       "mode": "0644",
-      "sha256": "a30bd68687878a766a447140d1bc43dc59c4dfacccb3270d8f9115f7893a234f"
+      "sha256": "cc95c1473b21a98eae8487e42c96bbc0f37d32ef574d4fc92356be1f90621436"
     },
     "guides/START-HERE.md": {
       "mode": "0644",
-      "sha256": "cc4a77cc0feb7389360caebde69265eb2817b8fd85f650a179d9657035a542d1"
+      "sha256": "e7add256f311af6b5f303d1253bd912f0bc325b3b50303b096e23ac227324dd2"
     },
     "guides/START-HIER.md": {
       "mode": "0644",
-      "sha256": "d44be3fe030685511e68031c8538a9047f23c7a41fe8a9e0a08d609c1847b932"
+      "sha256": "1fa2ba3635c0b81aa808b486d60f12d1369ef42fa8abbac473de2719dfb792a0"
     },
     "integration/sss.json": {
       "mode": "0644",

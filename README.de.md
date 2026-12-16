@@ -1,4 +1,4 @@
-[English](README.md) · [Deutsch](README.de.md)
+🇬🇧 [English](README.md) | 🇩🇪 [Deutsch](README.de.md)
 
 # Ansible-SSS
 
@@ -9,6 +9,17 @@ Mit diesem Werkzeug können Vertrauenspersonen einen Zugang gemeinsam wiederhers
 [![Herunterladen & Ausführen](https://img.shields.io/badge/Herunterladen_%26_Ausf%C3%BChren-ZIP-blue?style=for-the-badge)](https://github.com/v4z00/Ansible-SSS/archive/refs/heads/main.zip)
 
 Für den Einzelbetrieb entpackst du die ZIP-Datei auf Debian und folgst [Auf Debian einrichten](#auf-debian-einrichten). Auf einem vorhandenen Ansible-Controller folgst du [Als Add-on einsetzen](#als-add-on-einsetzen).
+
+## Inhalt
+
+- [Wiederherstellung](#wie-eine-wiederherstellung-abläuft)
+- [Einrichtung und sicherer Export](#auf-debian-einrichten)
+- [Im Notfall](#im-notfall)
+- [Controller-Integration](#als-add-on-einsetzen)
+- [Architektur, Updates und Fehlersuche](#architektur-updates-und-fehlersuche)
+- [Entwicklung](#entwicklung) · [Ökosystem](#ökosystem)
+
+[Installation](INSTALL.de.md) · [Schnellstart](guides/START-HIER.md) · [Bedienungsanleitung](guides/BEDIENUNGSANLEITUNG.md).
 
 ## Wie eine Wiederherstellung abläuft
 
@@ -97,4 +108,42 @@ bin/control sss --help
 
 Das Add-on liegt unter `playbooks/security/sss`. Private Eingaben bleiben unter `/root/sss-config`; fehlende Dateien kannst du anhand der mitgelieferten Beispiele anlegen. Prüfe das Setup mit `bin/control sss --check` und installiere die Wiederherstellungswerkzeuge lokal mit `bin/control sss --setup`. Erzeuge die Briefe separat in einem privaten Terminal.
 
-Entwicklungsbranch ist `staging`. Die Testbefehle stehen in der [englischen README](README.md#development). Der Code ist mit KI-Unterstützung entstanden. Hinweise aus der Praxis sind willkommen. Bitte ausschließlich Beispieldaten in Issues posten. [MIT-Lizenz](LICENSE)
+## Entwicklung
+
+Entwicklungsbranch ist `staging`. Git-Hooks mit `git config core.hooksPath .githooks` aktivieren. Für die Tests Python 3.11+, Node.js, Ansible und beide `ssss`-Programme installieren:
+
+```bash
+python3 -m unittest discover -s tests -v
+ansible-playbook -i localhost, --connection local --syntax-check setup.yml
+python3 .githooks/staging_manifest.py verify HEAD
+```
+
+Der Code ist mit KI-Unterstützung entstanden. Hinweise aus der Praxis sind willkommen. Bitte ausschließlich Beispieldaten in Issues posten. [MIT-Lizenz](LICENSE)
+
+## Architektur, Updates und Fehlersuche
+
+| Pfad | Zweck |
+|---|---|
+| `examples/` | Vorlagen für private Einstellungen und Vertrauenspersonen |
+| `files/` | Generator, Wiederherstellung und Installationskomponenten |
+| `setup.yml` | Lokales Ansible-Playbook |
+| `guides/` | Anleitungen für Vertrauenspersonen in beiden Sprachen |
+| `integration/` | Controller-Add-on |
+| `tests/` | Automatisierte Prüfungen |
+
+Für das Setup Debian-Familie, Python 3.11+, Administratorrechte und erreichbare Paketquellen verwenden. Voraussetzungen des Wiederherstellungsrechners vor dessen Netztrennung installieren. Die Konfiguration erfolgt über private YAML-Dateien, nicht über eine projektspezifische Umgebungsvariable. `DISPLAY` und `WAYLAND_DISPLAY` beeinflussen die grafische Wiederherstellung unter Linux.
+
+Das ZIP ist ein veränderlicher `main`-Snapshot, kein authentifiziertes Release. Herkunft prüfen und, falls verfügbar, Prüfsumme oder Signatur mit einem unabhängig bezogenen Wert vergleichen, bevor es entpackt oder ausgeführt wird. Skripte prüfen. Für Updates private Konfiguration und installiertes Offline-Paket sicher sichern, neue Quellen prüfen, Setup wiederholen und Wiederherstellung mit berechtigten Vertrauenspersonen testen. Bei Installationsfehlern stellt das Setup den alten Stand wieder her; nach Unterbrechung Setup erneut starten. Die Rücksicherung eines gesicherten Pakets ist manuell und widerruft keine Anteile: bei Kompromittierung Zugangsdaten ändern. Private Dateien nie mit Beispielen überschreiben.
+
+Fehlt bei der Vorschau Ansible, dieses vor `--check` installieren. Bei ungültigen Eingaben Eigentümer und Rechte prüfen. Verweigert der Generator wegen liegengebliebener Sätze den Start, vor `--cleanup` die Verteilung prüfen. Siehe [Installation und Fehlersuche](INSTALL.de.md).
+
+## Ökosystem
+
+| Projekt | Aufgabe |
+|---|---|
+| [Ansible-Allgm](https://github.com/v4z00/Ansible-Allgm/blob/main/README.de.md) | Controller-Basis, Inventar und signierte Updates |
+| [Ansible-Homelab](https://github.com/v4z00/Ansible-Homelab/blob/main/README.de.md) | Ergänzende Infrastrukturrollen für den Controller |
+| [Ansible-TUI](https://github.com/v4z00/Ansible-TUI/blob/main/README.de.md) | Terminaloberfläche, Katalog und Aufträge |
+| [Ansible-SSS](README.de.md) | Geheimnisteilung als eigenes Projekt oder Add-on |
+| [Windows-Core-DC](https://github.com/v4z00/Windows-Core-DC/blob/main/README.de.md) | PowerShell-Werkzeuge für Domänencontroller |
+| [V4Z00-Mail-Relay](https://github.com/v4z00/V4Z00-Mail-Relay/blob/main/README.de.md) | SMTP-Relay mit Postfix und Compose (WIP) |

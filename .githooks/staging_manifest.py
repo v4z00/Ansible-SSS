@@ -26,6 +26,8 @@ PUBLIC = set(
         '.gitignore',
         'LICENSE',
         'README.de.md',
+        'INSTALL.de.md',
+        'INSTALL.md',
         'README.md',
         'VERSION.txt',
         'controller-addon.json',

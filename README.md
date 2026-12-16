@@ -1,4 +1,4 @@
-[English](README.md) · [Deutsch](README.de.md)
+🇬🇧 [English](README.md) | 🇩🇪 [Deutsch](README.de.md)
 
 # Ansible-SSS
 
@@ -9,6 +9,17 @@ Give several people a way to recover access together. Each trustee receives a pe
 [![Herunterladen & Ausführen](https://img.shields.io/badge/Herunterladen_%26_Ausf%C3%BChren-ZIP-blue?style=for-the-badge)](https://github.com/v4z00/Ansible-SSS/archive/refs/heads/main.zip)
 
 For standalone use, extract the ZIP on Debian and follow [Set up on Debian](#set-up-on-debian). For an existing Ansible controller, use the [add-on instructions](#optional-controller-integration).
+
+## Contents
+
+- [Recovery](#what-a-recovery-looks-like)
+- [Setup and safe export](#set-up-on-debian)
+- [Recover and verify](#recover-and-verify-access)
+- [Controller integration](#optional-controller-integration)
+- [Architecture, updates and troubleshooting](#architecture-updates-and-troubleshooting)
+- [Development](#development) · [Ecosystem](#ecosystem)
+
+Detailed [installation](INSTALL.md) · [quick start](guides/START-HERE.md) · [trustee guide](guides/GUIDE.md).
 
 ## What a recovery looks like
 
@@ -108,3 +119,31 @@ python3 .githooks/staging_manifest.py verify HEAD
 ```
 
 This project was developed with AI assistance. Reports about unclear instructions and recovery failures are welcome. Please use synthetic data in issues. [MIT license](LICENSE)
+
+## Architecture, updates and troubleshooting
+
+| Path | Purpose |
+|---|---|
+| `examples/` | Templates for private settings and trustees |
+| `files/` | Generator, recovery and installation components |
+| `setup.yml` | Local Ansible playbook |
+| `guides/` | Trustee instructions in both languages |
+| `integration/` | Controller add-on integration |
+| `tests/` | Automated checks |
+
+Use Debian-family Linux with Python 3.11+, administrator access and package repository access for setup. The recovery kit needs its platform prerequisites installed before disconnecting. The scripts do not define a project-specific environment variable for configuration; settings belong in the private YAML files. `DISPLAY` and `WAYLAND_DISPLAY` affect graphical recovery on Linux.
+
+The ZIP is a moving `main` snapshot, not an authenticated release. Verify its origin and, when available, compare its checksum or signature against a value obtained independently before extracting or executing it. Review the scripts. For an update, back up private configuration and the installed offline kit securely, inspect the new source, then repeat setup and test recovery with authorized trustees. Setup restores the previous kit on installation failure; after interruption rerun setup. Restoring a saved kit is a manual operation and does not revoke shares: rotate credentials if compromised. Do not overwrite private configuration with examples.
+
+If preview reports missing Ansible, install it before `--check`. Check ownership and modes if private input validation fails. If generation refuses because of residual sets, verify distribution before `--cleanup`. See [installation and troubleshooting](INSTALL.md).
+
+## Ecosystem
+
+| Project | Purpose |
+|---|---|
+| [Ansible-Allgm](https://github.com/v4z00/Ansible-Allgm/blob/main/README.md) | Controller, inventory and signed updates |
+| [Ansible-Homelab](https://github.com/v4z00/Ansible-Homelab/blob/main/README.md) | Additional infrastructure roles for the controller |
+| [Ansible-TUI](https://github.com/v4z00/Ansible-TUI/blob/main/README.md) | Terminal interface, catalog and jobs |
+| [Ansible-SSS](README.md) | Secret sharing as a separate project or add-on |
+| [Windows-Core-DC](https://github.com/v4z00/Windows-Core-DC/blob/main/README.md) | PowerShell tools for domain controllers |
+| [V4Z00-Mail-Relay](https://github.com/v4z00/V4Z00-Mail-Relay/blob/main/README.md) | SMTP relay with Postfix and Compose (WIP) |
