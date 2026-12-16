@@ -1,5 +1,21 @@
 # Changelog / Änderungsverlauf
 
+## s0.1.5 – 2026-12-16 – Safer setup, output and corrections / Sicherere Einrichtung, Ausgabe und Korrektur
+
+- Setup validates the complete kit before changing the installed one. A failed installation restores the previous kit and configuration.
+- A letter set appears under its final name only after every file has been checked and committed to disk. Incomplete sets stay in hidden `.work-` directories, which `--cleanup` also removes.
+- Setup, generator and cleanup no longer run at the same time. Finish an open export before updating.
+- The recovery page keeps the other shares while one is being corrected. Shares from different sets are rejected before anything is sent to the local service.
+
+Run setup again to update the installed kit, then replace the offline copies given to trustees to use the new recovery page. Existing letters and offline copies remain valid.
+
+- Das Setup prüft das vollständige Paket, bevor es das installierte ändert. Schlägt die Installation fehl, stellt es das bisherige Paket samt Konfiguration wieder her.
+- Ein Briefsatz erhält seinen endgültigen Namen erst, wenn alle Dateien geprüft und dauerhaft gespeichert sind. Unvollständige Sätze bleiben in versteckten `.work-`-Ordnern, die `--cleanup` ebenfalls entfernt.
+- Setup, Generator und Bereinigung laufen nicht mehr gleichzeitig. Einen offenen Export vor dem Update abschließen.
+- Die Wiederherstellungsseite behält beim Korrigieren eines Teils die übrigen Teile. Teile aus verschiedenen Sätzen weist sie ab, bevor sie etwas an den lokalen Dienst sendet.
+
+Das Setup erneut ausführen, um das installierte Paket zu aktualisieren. Für die neue Wiederherstellungsseite danach die Offline-Kopien der Vertrauenspersonen ersetzen. Vorhandene Briefe und Offline-Kopien bleiben gültig.
+
 ## s0.1.4 – 2026-12-15 – Plaintext key sets / Klartext-Schlüsselsätze
 
 - The generator deletes the complete set after the confirmed export and after errors, Ctrl+C or a closed terminal.

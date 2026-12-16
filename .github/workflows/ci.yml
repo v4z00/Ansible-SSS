@@ -88,7 +88,14 @@ jobs:
           ruff format --check .
 
       - name: pytest
-        run: python3 -m pytest -ra
+        run: python3 -m pytest -ra --deselect tests/test_setup.py::DisposableHost
+
+      # Synthetic settings only. The job container is discarded afterwards.
+      - name: Real setup and generator in a disposable container
+        if: matrix.container != ''
+        env:
+          SSS_DISPOSABLE_HOST: '1'
+        run: python3 -m pytest -ra tests/test_setup.py::DisposableHost
 
       - name: ansible-lint production profile
         run: ansible-lint --offline --profile production setup.yml

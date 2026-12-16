@@ -157,6 +157,134 @@ class PlaintextOutput(unittest.TestCase):
             generate.deliver(destination.name, {'p1.txt': 'replacement'})
         self.assertEqual(letter.read_text(), 'existing')
 
+    def trace(self, fail=None, error=OSError):
+        """Record the commit order and optionally fail at one step (before:step or after:step)."""
+        events = []
+        real = {name: getattr(os, name) for name in ('fsync', 'rename')}
+        unlink = Path.unlink
+
+        def step(name, action):
+            events.append(name)
+            if fail == 'before:' + name:
+                raise error('synthetic')
+            action()
+            if fail == 'after:' + name:
+                raise error('synthetic')
+
+        def fsync(fd):
+            info = os.fstat(fd)
+            name = 'file'
+            if stat.S_ISDIR(info.st_mode):
+                name = 'parent' if info.st_ino == self.output.stat().st_ino else 'set'
+            name += str(sum(event.startswith(name) for event in events) + 1)
+            step(name, lambda: real['fsync'](fd))
+
+        def remove(path, missing_ok=False):
+            if path.name == 'UNVOLLSTAENDIG':
+                step('marker', lambda: unlink(path))
+            else:
+                unlink(path, missing_ok=missing_ok)
+
+        def rename(source, target):
+            step('rename', lambda: real['rename'](source, target))
+
+        @contextlib.contextmanager
+        def patched():
+            with (
+                patch.object(generate.os, 'fsync', fsync),
+                patch.object(generate.os, 'rename', rename),
+                patch.object(generate.Path, 'unlink', remove),
+            ):
+                yield
+
+        return patched(), events
+
+    def test_set_is_released_only_after_a_durable_commit(self):
+        manager, events = self.trace()
+        seen = []
+
+        def export(prompt):
+            seen.extend(events)
+            self.assertIn('Created: ', self.console.getvalue())
+            (directory,) = self.output.iterdir()
+            self.assertEqual({path.name for path in directory.iterdir()}, {'p1.txt', 'p1.html', 'manifest.json'})
+            return 'EXPORTED'
+
+        with manager, patch('builtins.input', side_effect=export):
+            generate.deliver('a' * 32, {'p1.txt': 'synthetic', 'p1.html': 'synthetic', 'manifest.json': '{}'})
+        expected = 'file1 set1 parent1 file2 file3 file4 set2 marker set3 rename parent2'
+        self.assertEqual(seen, expected.split())
+
+    def test_failure_at_every_commit_step_releases_nothing(self):
+        steps = ('file1', 'set1', 'parent1', 'file2', 'file3', 'set2', 'marker', 'set3', 'rename', 'parent2')
+        for step in steps:
+            for moment in ('before:', 'after:'):
+                for error in (OSError, KeyboardInterrupt):
+                    manager, events = self.trace(moment + step, error)
+                    with (
+                        self.subTest(step=step, moment=moment, error=error),
+                        manager,
+                        patch('builtins.input') as prompt,
+                        self.assertRaises(error),
+                    ):
+                        generate.deliver('a' * 32, {'p1.txt': 'synthetic', 'manifest.json': '{}'})
+                    self.assertIn(step, events)
+                    prompt.assert_not_called()
+                    self.assertNotIn('Created', self.console.getvalue())
+                    self.assertEqual(list(self.output.iterdir()), [])
+
+    def test_killed_process_never_leaves_a_partial_set_under_the_final_name(self):
+        names = {'p1.txt', 'manifest.json'}
+        for step in ('file2', 'set2', 'marker', 'set3', 'rename', 'parent2'):
+            manager, _ = self.trace('before:' + step)
+            # SIGKILL runs no cleanup: suppress the deletion to inspect what remains.
+            with manager, patch.object(generate, 'remove_set'), self.assertRaises(OSError):
+                generate.deliver('a' * 32, {'p1.txt': 'synthetic', 'manifest.json': '{}'})
+            (directory,) = self.output.iterdir()
+            if step == 'parent2':
+                self.assertEqual(directory.name, 'a' * 32)
+                self.assertEqual({path.name for path in directory.iterdir()}, names)
+            else:
+                self.assertEqual(directory.name, '.work-' + 'a' * 32)
+            with self.assertRaisesRegex(ValueError, '--cleanup'):
+                self.run_generate('EXPORTED')
+            with (
+                patch.object(generate, 'require_private_terminal'),
+                patch('builtins.input', return_value='DELETE'),
+            ):
+                generate.cleanup()
+            self.assertEqual(list(self.output.iterdir()), [])
+
+    def test_set_appearing_before_the_rename_is_preserved(self):
+        destination = self.output / ('a' * 32)
+        original = generate.verify_set
+
+        def verify(directory, files):
+            original(directory, files)
+            destination.mkdir()
+
+        with patch.object(generate, 'verify_set', verify), self.assertRaises(FileExistsError):
+            generate.deliver(destination.name, {'p1.txt': 'synthetic'})
+        self.assertEqual(list(self.output.iterdir()), [destination])
+
+    def test_damaged_or_incomplete_written_set_is_rejected(self):
+        original = generate.write_private
+
+        def damaged(path, content):
+            if path.name == 'p1.txt':
+                content = content[:-1]
+            original(path, content)
+
+        def missing(path, content):
+            if path.name != 'p1.txt':
+                original(path, content)
+
+        for writer in (damaged, missing):
+            with patch.object(generate, 'write_private', writer), self.assertRaises(OSError):
+                generate.deliver('a' * 32, {'p1.txt': 'synthetic', 'manifest.json': '{}'})
+            self.assertEqual(list(self.output.iterdir()), [])
+        self.assertNotIn('Created', self.console.getvalue())
+
     def test_private_modes_and_deletion_after_confirmed_export(self):
         seen = []
 

@@ -38,17 +38,17 @@ bash start-generator.sh --validate
 bash start-generator.sh
 ```
 
-Das Setup installiert bei Bedarf Ansible, Python und `ssss` und richtet `/root/rescue/SSS` lokal ein. `run.sh --check` setzt ein vorhandenes Ansible voraus. Vorschau und Setup prüfen die privaten Einstellungen und die Python-Version, bevor sich etwas ändert. Der Generator benötigt Python ab 3.11 (Debian 12, Ubuntu 24.04). `--validate` und `--cleanup` installieren keine Pakete. Erzeuge die Briefe in einem privaten Terminal. Der Generator prüft jede zulässige Kombination, bevor er Briefe schreibt. Jede Person erhält nur ihren eigenen Brief. Für englische Briefe bei einem einzelnen Lauf genügt `bash start-generator.sh --lang en`.
+Das Setup installiert bei Bedarf Ansible, Python und `ssss` und richtet `/root/rescue/SSS` lokal ein. `run.sh --check` setzt ein vorhandenes Ansible voraus. Vorschau und Setup stellen zuerst das vollständige Paket in einem privaten temporären Ordner unter `/root` zusammen und prüfen es dort samt Einstellungen und Python-Version. Das Setup installiert danach genau diese Dateien. Schlägt die Installation fehl, stellt es das bisherige Paket mit seiner Konfiguration wieder her. Nach einem Stromausfall dafür das Setup erneut starten. Setup und Generator können nicht gleichzeitig laufen. Der Generator benötigt Python ab 3.11 (Debian 12, Ubuntu 24.04). `--validate` und `--cleanup` installieren keine Pakete. Erzeuge die Briefe in einem privaten Terminal. Der Generator prüft jede zulässige Kombination, bevor er Briefe schreibt. Jede Person erhält nur ihren eigenen Brief. Für englische Briefe bei einem einzelnen Lauf genügt `bash start-generator.sh --lang en`.
 
 ### Export und automatisches Löschen
 
 Alle Briefe zusammen ergeben einen vollständigen Schlüsselsatz im Klartext. Der Generator behält ihn nur während des Exports:
 
-1. Ein Lauf legt einen Ordner (Modus 0700, Dateien 0600) unter `/root/rescue/SSS/ausgaben` an und wartet.
+1. Ein Lauf schreibt einen versteckten `.work-`-Ordner (Modus 0700, Dateien 0600) unter `/root/rescue/SSS/ausgaben`, prüft jede Datei und sichert alles dauerhaft auf den Datenträger. Erst dann erhält der Satz seinen endgültigen Namen. Der Generator meldet `Created` und wartet. Einen `.work-`-Ordner nie verwenden.
 2. Drucke die Briefe oder kopiere sie auf einen verschlüsselten Wechseldatenträger, zum Beispiel über ein zweites Root-Terminal. Kopiere bei Bedarf auch `manifest.json` als Nachweis. Die Datei enthält Namen und Einstellungen, aber keine Schlüsselteile.
 3. Prüfe den Export und gib `EXPORTED` ein. Der Generator löscht den gesamten Ordner.
 
-Auch bei Fehlern, Strg+C oder geschlossenem Terminal wird der Satz gelöscht. Erzeuge dann einen neuen. Nach Stromausfall, `SIGKILL` oder bei einem angehaltenen Prozess können Dateien liegen bleiben. Der Generator erstellt erst wieder einen Satz, wenn sie entfernt sind.
+Auch bei Fehlern, Strg+C oder geschlossenem Terminal wird der Satz gelöscht. Erzeuge dann einen neuen. Nach Stromausfall, `SIGKILL` oder bei einem angehaltenen Prozess können Dateien liegen bleiben. Der Generator erstellt erst wieder einen Satz, wenn sie mit `--cleanup` entfernt sind. Nutze ein lokales Dateisystem: Lassen sich Verzeichnisänderungen nicht dauerhaft sichern, bricht der Generator ab.
 
 **Nach dem Update von einer älteren Version** die Sätze früherer Läufe löschen. Prüfe vorher, ob alle Briefe verteilt sind. Der Befehl listet die Sätze auf und fragt nach:
 
@@ -66,7 +66,7 @@ Das Löschen entfernt die Dateien aus dem Dateisystem. SSD-Zellen, vorhandene Sn
 
 ## Im Notfall
 
-Bereite den unabhängigen Wiederherstellungsrechner vorab vor. Vertrauenspersonen benötigen den gesamten Ordner `/root/rescue/SSS/offline` und die dokumentierte Tresorkopie. Browser und Terminal lesen die erforderliche Anzahl aus dem ersten Teil. Prüft zur Abnahme Master-, Infrastruktur- und gegebenenfalls den separaten KDBX-Zugang. Alte Teile bleiben nach einem neuen Lauf gültig, solange sich die Zugangsdaten nicht ändern. [Schnellstart](guides/START-HIER.md) · [Bedienungsanleitung](guides/BEDIENUNGSANLEITUNG.md)
+Bereite den unabhängigen Wiederherstellungsrechner vorab vor. Vertrauenspersonen benötigen den gesamten Ordner `/root/rescue/SSS/offline` und die dokumentierte Tresorkopie. Browser und Terminal lesen die erforderliche Anzahl aus dem ersten Teil. Beim Korrigieren eines Teils behält der Browser die übrigen, bis die Wiederherstellung gelingt oder ihr **Leeren** wählt, Sprache oder Bereich wechselt oder die Seite verlasst. Prüft zur Abnahme Master-, Infrastruktur- und gegebenenfalls den separaten KDBX-Zugang. Alte Teile bleiben nach einem neuen Lauf gültig, solange sich die Zugangsdaten nicht ändern. [Schnellstart](guides/START-HIER.md) · [Bedienungsanleitung](guides/BEDIENUNGSANLEITUNG.md)
 
 ## Als Add-on einsetzen
 

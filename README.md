@@ -38,17 +38,17 @@ bash start-generator.sh --validate
 bash start-generator.sh
 ```
 
-Setup installs Ansible, Python and `ssss` as needed and prepares `/root/rescue/SSS` on this machine. `run.sh --check` needs an existing Ansible installation. The preview and the real setup both validate the private settings and the Python version before changing anything. The generator needs Python 3.11 or later (Debian 12, Ubuntu 24.04). `--validate` and `--cleanup` never install packages. Generation requires a private terminal. Every valid combination is tested before the letters are written. Each trustee gets only their own letter. Keep other letters, raw output and the generator configuration private. For a one-off language change, use `bash start-generator.sh --lang de`.
+Setup installs Ansible, Python and `ssss` as needed and prepares `/root/rescue/SSS` on this machine. `run.sh --check` needs an existing Ansible installation. The preview and the real setup both build a complete candidate kit in a private temporary directory under `/root` and validate it there, including the settings and the Python version. Setup then installs exactly those files. If installation fails, it restores the previous kit and its configuration. After a power failure, run setup again to restore it. Setup and the generator cannot run at the same time. The generator needs Python 3.11 or later (Debian 12, Ubuntu 24.04). `--validate` and `--cleanup` never install packages. Generation requires a private terminal. Every valid combination is tested before the letters are written. Each trustee gets only their own letter. Keep other letters, raw output and the generator configuration private. For a one-off language change, use `bash start-generator.sh --lang de`.
 
 ### Export and automatic deletion
 
 All letters together form a complete plaintext key set. The generator keeps this set only during the export:
 
-1. A run creates one directory (mode 0700, files 0600) under `/root/rescue/SSS/ausgaben` and waits.
+1. A run writes a hidden `.work-` directory (mode 0700, files 0600) under `/root/rescue/SSS/ausgaben`, checks every file and commits it to disk. Only then does the set get its final name. The generator prints `Created` and waits. Never use a `.work-` directory.
 2. Print the letters or copy them to encrypted removable storage, for example from a second root terminal. Copy `manifest.json` too if you need a record of the set. It contains names and settings without shares.
 3. Check the export, then type `EXPORTED`. The generator deletes the whole directory.
 
-Errors, Ctrl+C and a closed terminal also delete the set. In that case, generate a new one. A power failure, `SIGKILL` or a suspended process can leave files behind. The generator refuses to create another set until you remove them.
+Errors, Ctrl+C and a closed terminal also delete the set. In that case, generate a new one. A power failure, `SIGKILL` or a suspended process can leave files behind. The generator refuses to create another set until you remove them with `--cleanup`. Use a local file system: the generator stops if directory changes cannot be synced to disk.
 
 **After upgrading from an earlier version,** delete the sets that older runs left behind. Check first that all letters have been distributed. The command lists the sets and asks for confirmation:
 
@@ -66,7 +66,7 @@ Deletion removes the files from the file system. It does not overwrite SSD cells
 
 ## Recover and verify access
 
-Prepare the recovery computer before an emergency. Give trustees the entire `/root/rescue/SSS/offline` folder and access to the documented vault copies. The browser and CLI read the threshold from the first share and verify the set, category and checksum locally. Test master, infrastructure and any separate KDBX access before distribution. A fresh set does not revoke old shares. Rotate the underlying credentials when revocation is required. [Quick start](guides/START-HERE.md) · [Trustee guide](guides/GUIDE.md)
+Prepare the recovery computer before an emergency. Give trustees the entire `/root/rescue/SSS/offline` folder and access to the documented vault copies. The browser and CLI read the threshold from the first share and verify the set, category and checksum locally. While you correct a share, the browser keeps the others until you recover access, choose **Clear**, switch language or category, or leave the page. Test master, infrastructure and any separate KDBX access before distribution. A fresh set does not revoke old shares. Rotate the underlying credentials when revocation is required. [Quick start](guides/START-HERE.md) · [Trustee guide](guides/GUIDE.md)
 
 ## Optional controller integration
 

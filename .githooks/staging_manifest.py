@@ -34,6 +34,7 @@ PUBLIC = set(
         'files/generate.py',
         'files/recover.py',
         'files/notfall_entschluesselung.html',
+        'files/install_kit.py',
         'files/install-voraussetzungen.ps1',
         'files/install-voraussetzungen.sh',
         'files/start-html.bat',
@@ -53,6 +54,7 @@ PUBLIC = set(
         'tests/test_launcher.py',
         'tests/test_sss.py',
         'tests/test_addon.py',
+        'tests/test_setup.py',
         'tests/browser.cjs',
     ]
 )
