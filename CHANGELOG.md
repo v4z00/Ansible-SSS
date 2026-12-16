@@ -1,5 +1,11 @@
 # Changelog / Änderungsverlauf
 
+## s0.1.6 – 2026-12-16 – Download and add-on guidance / Download und Add-on-Anleitung
+
+The README links to the standalone source ZIP and explains how to preview and install the controller add-on. The catalog fallback title now matches the German title. Existing kits and letters require no action for these changes.
+
+Die README verlinkt auf die Quell-ZIP für den Einzelbetrieb und erklärt Vorschau und Installation des Controller-Add-ons. Der Basistitel im Katalog entspricht jetzt dem deutschen Titel. Für vorhandene Notfallpakete und Briefe ist wegen dieser Änderungen nichts zu tun.
+
 ## 0.1.5 – 2026-12-16 – Safer setup, output and corrections / Sicherere Einrichtung, Ausgabe und Korrektur
 
 - Setup validates the complete kit before changing the installed one. A failed installation restores the previous kit and configuration.

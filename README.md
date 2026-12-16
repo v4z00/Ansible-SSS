@@ -6,6 +6,10 @@
 
 Give several people a way to recover access together. Each trustee receives a personal letter with one or two shares. A configurable quorum reconstructs the Vaultwarden master password or a separate infrastructure password. The master set can also contain a TOTP setup secret or a 2FA recovery code.
 
+[![Herunterladen & Ausführen](https://img.shields.io/badge/Herunterladen_%26_Ausf%C3%BChren-ZIP-blue?style=for-the-badge)](https://github.com/v4z00/Ansible-SSS/archive/refs/heads/main.zip)
+
+For standalone use, extract the ZIP on Debian and follow [Set up on Debian](#set-up-on-debian). For an existing Ansible controller, use the [add-on instructions](#optional-controller-integration).
+
 ## What a recovery looks like
 
 With the example 2-of-3 quorum, any two appointed trustees can bring their letters to an offline computer. They open the recovery page, choose the same category and enter one share from each letter. The tool checks that the shares belong to the same set and verifies the recovered value. A trustee holding only one share cannot complete this example alone.
@@ -16,7 +20,7 @@ The [quick start](guides/START-HERE.md) is for the people opening the letters. T
 
 ## Set up on Debian
 
-Clone the stable release on the machine that will generate the letters.
+Use the machine that will generate the letters. If you downloaded the ZIP above, enter the extracted `Ansible-SSS-main` directory and skip the first two commands. Review `run.sh` and `setup.yml` locally before running setup.
 
 ```bash
 git clone --branch main https://github.com/v4z00/Ansible-SSS.git
@@ -70,23 +74,28 @@ Prepare the recovery computer before an emergency. Give trustees the entire `/ro
 
 ## Optional controller integration
 
-On a controller with Allgm 0.8.1 or later, add these two lines to the existing local `versions.txt`. Keep the other module rows and the empty final token field.
+On a controller with Allgm 0.8.1 or later, back up the local `versions.txt` and add these two lines once. Keep the existing module entries and the empty final token field. For a controller that verifies signed releases, provision the [SSS release trust rule](https://github.com/v4z00/Ansible-Allgm/blob/main/descriptions/configurations/signed-releases.md#provision-controller-trust) through your trusted provisioning channel first.
 
 ```text
 # addon=SSS
 SSS|0.0.0|https://github.com/v4z00/Ansible-SSS.git|
 ```
 
-From the controller directory, preview the stable update, review all changes, then apply it:
+From the controller directory, preview the stable update:
 
 ```bash
 bin/control update-check --remote
+```
+
+The plan covers all registered modules. Proceed only if it reports no conflicts or trust errors and you intend to apply every listed change:
+
+```bash
 bin/control update-check --apply
 bin/control module-versions
 bin/control sss --help
 ```
 
-The update covers all registered modules and installs the kit under `playbooks/security/sss`. The registered command provides setup options. Producing letters remains an explicit local step. Keep private inputs under `/root/sss-config`. The standalone workflow above also works without a controller.
+The add-on installs under `playbooks/security/sss`. Keep private inputs under `/root/sss-config`, using the mounted examples to create missing files. Run `bin/control sss --check` to preview kit setup and `bin/control sss --setup` to install the recovery tools locally. Generate letters separately in a private terminal.
 
 ## Development
 

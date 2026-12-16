@@ -34,7 +34,7 @@
     },
     "CHANGELOG.md": {
       "mode": "0644",
-      "sha256": "8c45fc7b11fc87d3513e272b6e6dcfad2c465e6eb68f92baa10d69f34dcb1932"
+      "sha256": "931d1ddca509a5eb8e2f0d8830fae1b12f267591d7da4f82de4e0fd599db7f93"
     },
     "LICENSE": {
       "mode": "0644",
@@ -42,11 +42,11 @@
     },
     "README.de.md": {
       "mode": "0644",
-      "sha256": "e2ced7d60ecb7034561831cc6b2c670e2f8d88a9b32541c031e961c0bc1c1411"
+      "sha256": "592d64724679b1c20f9cd9723840f9bf008f366a5591659e915059e393f91f5f"
     },
     "README.md": {
       "mode": "0644",
-      "sha256": "5608d82f5d6fa42c273e39ecdc08d368a63392f980ec8cdca1bc4a3e62f28e6c"
+      "sha256": "5b7981c806a330bd191b81ea7aef82b214c026530d21dd75b9783147526bd3e6"
     },
     "SECURITY.md": {
       "mode": "0644",
@@ -54,7 +54,7 @@
     },
     "VERSION.txt": {
       "mode": "0644",
-      "sha256": "800cf1c0392b24de7c0a1c6ea6778ecb433dec71c49a150bce96a98477527b2f"
+      "sha256": "1f2110568627307becae713f8b808f3d9d912d4b2a24ed6a78605f03f7437d3c"
     },
     "controller-addon.json": {
       "mode": "0644",
@@ -130,7 +130,7 @@
     },
     "integration/sss.md": {
       "mode": "0644",
-      "sha256": "391308d07175c1234b403fe17324ebfd84f255105b88917f4d62a17c1e6c3b9b"
+      "sha256": "5b0073ab2ade3029a703667216a945598ad6e6021cab27700922565014a650f2"
     },
     "integration/sss.sh": {
       "mode": "0755",
@@ -158,7 +158,7 @@
     },
     "tests/test_addon.py": {
       "mode": "0644",
-      "sha256": "858c941f922ba51488158d006442f3c4315a8738921e500fa071b051adc2595f"
+      "sha256": "3dae4a748ce9c32ba97e3870dd1e8c5cdc4d35a6c8f79172275b52f40245a3b2"
     },
     "tests/test_launcher.py": {
       "mode": "0644",
