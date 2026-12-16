@@ -111,6 +111,7 @@ class Addon(unittest.TestCase):
         mounted = {target: ROOT / source for source, target in desc['exports'].items()}
         md = (ROOT / 'integration/sss.md').read_text()
         contract = json.loads(re.search(r'```json\n(.*?)\n```', md, re.S)[1])
+        self.assertEqual(contract['title'], contract['i18n']['de']['title'])
         self.assertEqual(set(contract['sources']), set(contract['source_hashes']))
         for name, digest in contract['source_hashes'].items():
             path = mounted.get(name) or ROOT / Path(name).relative_to(desc['mount_prefix'])

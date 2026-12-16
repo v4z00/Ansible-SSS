@@ -9,7 +9,7 @@ The default command displays usage. The setup playbook targets localhost. Recove
   "schema_version": 1,
   "kind": "command",
   "ref": "sss",
-  "title": "Prepare the local emergency recovery kit",
+  "title": "Lokale Notfallwiederherstellung vorbereiten",
   "documented": true,
   "fields": [],
   "constraints": [],

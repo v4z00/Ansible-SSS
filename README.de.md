@@ -6,6 +6,10 @@
 
 Mit diesem Werkzeug können Vertrauenspersonen einen Zugang gemeinsam wiederherstellen. Jede Person erhält einen eigenen Brief. Wie viele Briefe für das Vaultwarden-Master-Passwort oder den getrennten Infrastrukturzugang nötig sind, legst du selbst fest. Der Master-Satz kann außerdem einen TOTP-Einrichtungsschlüssel oder 2FA-Wiederherstellungscode enthalten.
 
+[![Herunterladen & Ausführen](https://img.shields.io/badge/Herunterladen_%26_Ausf%C3%BChren-ZIP-blue?style=for-the-badge)](https://github.com/v4z00/Ansible-SSS/archive/refs/heads/main.zip)
+
+Für den Einzelbetrieb entpackst du die ZIP-Datei auf Debian und folgst [Auf Debian einrichten](#auf-debian-einrichten). Auf einem vorhandenen Ansible-Controller folgst du [Als Add-on einsetzen](#als-add-on-einsetzen).
+
 ## Wie eine Wiederherstellung abläuft
 
 Beim Beispiel mit zwei von drei Anteilen treffen sich zwei der drei benannten Vertrauenspersonen mit ihren Briefen an einem Offline-Rechner. Sie öffnen die Wiederherstellungsseite, wählen dieselbe Kategorie und geben je einen Anteil aus ihrem Brief ein. Das Werkzeug prüft, ob die Anteile zum selben Satz gehören, und verifiziert das Ergebnis. Ein einzelner Brief reicht in diesem Beispiel nicht.
@@ -16,7 +20,7 @@ Der [Schnellstart](guides/START-HIER.md) ist für die Personen, die die Briefe �
 
 ## Auf Debian einrichten
 
-Die stabile Version auf dem Rechner holen, der die Briefe erzeugen soll:
+Verwende den Rechner, der die Briefe erzeugen soll. Wenn du die ZIP-Datei oben geladen hast, wechsle in das entpackte Verzeichnis `Ansible-SSS-main` und überspringe die ersten beiden Befehle. Prüfe `run.sh` und `setup.yml` vor dem Ausführen lokal.
 
 ```bash
 git clone --branch main https://github.com/v4z00/Ansible-SSS.git
@@ -70,22 +74,27 @@ Bereite den unabhängigen Wiederherstellungsrechner vorab vor. Vertrauenspersone
 
 ## Als Add-on einsetzen
 
-Auf einem Controller mit Allgm ab Version 0.8.1 ergänzt du die beiden Zeilen in der vorhandenen lokalen `versions.txt`. Behalte die übrigen Module und das leere Token-Feld am Ende der Zeile bei.
+Sichere auf einem Controller mit Allgm ab Version 0.8.1 die lokale `versions.txt` und füge diese beiden Zeilen einmal hinzu. Behalte die vorhandenen Moduleinträge und das leere Token-Feld am Zeilenende bei. Wenn der Controller signierte Releases prüft, hinterlege vorher die [Vertrauensregel für SSS](https://github.com/v4z00/Ansible-Allgm/blob/main/descriptions/configurations/signed-releases.md#deutsch) über den dafür vorgesehenen vertrauenswürdigen Weg.
 
 ```text
 # addon=SSS
 SSS|0.0.0|https://github.com/v4z00/Ansible-SSS.git|
 ```
 
-Prüfe die Vorschau im Controller-Ordner. Übernimm die stabile Version, wenn die Änderungen passen:
+Zeige im Controllerverzeichnis die Vorschau für die stabile Version an:
 
 ```bash
 bin/control update-check --remote
+```
+
+Der Plan umfasst alle registrierten Module. Übernimm ihn nur, wenn er keine Konflikte oder Vertrauensfehler meldet und alle aufgeführten Änderungen beabsichtigt sind:
+
+```bash
 bin/control update-check --apply
 bin/control module-versions
 bin/control sss --help
 ```
 
-Das Update umfasst alle registrierten Module und installiert das Paket unter `playbooks/security/sss`. Der neue Befehl zeigt die Optionen für die Einrichtung. Die Briefe erzeugst du separat vor Ort. Private Einstellungen gehören nach `/root/sss-config`. Der eigenständige Weg oben funktioniert auch ohne Controller.
+Das Add-on liegt unter `playbooks/security/sss`. Private Eingaben bleiben unter `/root/sss-config`; fehlende Dateien kannst du anhand der mitgelieferten Beispiele anlegen. Prüfe das Setup mit `bin/control sss --check` und installiere die Wiederherstellungswerkzeuge lokal mit `bin/control sss --setup`. Erzeuge die Briefe separat in einem privaten Terminal.
 
 Entwicklungsbranch ist `staging`. Die Testbefehle stehen in der [englischen README](README.md#development). Der Code ist mit KI-Unterstützung entstanden. Hinweise aus der Praxis sind willkommen. Bitte ausschließlich Beispieldaten in Issues posten. [MIT-Lizenz](LICENSE)
