@@ -95,6 +95,15 @@ class Addon(unittest.TestCase):
             os.link(private, private.with_name('hardlink'))
             self.assertNotEqual(validate(private), 0)
 
+    def test_preview_validates_the_kit_before_changes(self):
+        playbook = (ROOT / 'setup.yml').read_text()
+        task = playbook.index('install_kit.py", --check]')
+        self.assertLess(playbook.index('check_mode: false', task), playbook.index('ansible.builtin.apt:'))
+        self.assertLess(playbook.index('ansible.builtin.apt:'), playbook.index('install_kit.py"]'))
+        # The installer is the only task that changes the kit.
+        for module in ('copy', 'file', 'template'):
+            self.assertNotIn(f'ansible.builtin.{module}:', playbook)
+
     def test_addon_description_hashes_and_payload(self):
         desc = json.loads((ROOT / 'controller-addon.json').read_text())
         self.assertEqual(desc['replaces'], [])

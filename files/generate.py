@@ -2,7 +2,9 @@
 """Generate personalized documents only below /root/rescue/SSS."""
 
 import argparse
+import contextlib
 import datetime
+import fcntl
 import getpass
 import html
 import itertools
@@ -10,6 +12,8 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
+import signal
 import stat
 import subprocess
 import sys
@@ -21,6 +25,24 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'offline'))
 from recover import combine, encode, harden, run_ssss, validate_password, validate_bundle, MAX_BUNDLE_BYTES
 
 BASE = Path('/root/rescue/SSS')
+MIN_PYTHON = (3, 11)
+WORK_PREFIX = '.work-'
+SET_NAME = re.compile(r'(?:\.work-)?[0-9a-f]{32}')
+MARKER = 'UNVOLLSTAENDIG'
+STOP_SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP, signal.SIGQUIT)
+
+
+class CleanupError(Exception):
+    """Plaintext output could not be removed."""
+
+
+def check_python(version=None):
+    version = tuple(version or sys.version_info)[:2]
+    if version < MIN_PYTHON:
+        raise ValueError(
+            f'The generator requires Python {MIN_PYTHON[0]}.{MIN_PYTHON[1]} or later '
+            f'(found {version[0]}.{version[1]}). No output was created.'
+        )
 
 
 def aliases(data, fields):
@@ -260,8 +282,8 @@ def render_html(text, language='en'):
 
 def secure_directory(path):
     info = path.lstat()
-    if not stat.S_ISDIR(info.st_mode) or info.st_uid != 0 or stat.S_IMODE(info.st_mode) != 0o700:
-        raise ValueError('Output directories must be real root-owned directories with mode 0700.')
+    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) != 0o700:
+        raise ValueError('Output directories must be real directories owned by the current user with mode 0700.')
 
 
 def write_private(path, content):
@@ -269,6 +291,7 @@ def write_private(path, content):
     fd, name = tempfile.mkstemp(dir=path.parent)
     try:
         with os.fdopen(fd, 'w', encoding='utf-8') as handle:
+            os.fchmod(handle.fileno(), 0o600)
             handle.write(content)
             handle.flush()
             os.fsync(handle.fileno())
@@ -277,15 +300,145 @@ def write_private(path, content):
         Path(name).unlink(missing_ok=True)
 
 
-def generate(config, language=None):
-    validate(config)
-    language = language or settings_for(config['settings'])['language']
+def sync_directory(path):
+    """Commit directory entries. An unsupported fsync is an error, not a warning."""
+    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+@contextlib.contextmanager
+def kit_lock():
+    """Exclude a parallel setup, generator or cleanup. Locking creates no file."""
+    fd = os.open(BASE, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise ValueError('Another setup or generator is running. Finish or stop it first.') from None
+        yield
+    finally:
+        os.close(fd)
+
+
+def leftovers():
+    return sorted((BASE / 'ausgaben').iterdir())
+
+
+def remove_set(path):
+    """Delete one set. Never report success while the directory still exists."""
+    try:
+        if os.path.lexists(path):
+            shutil.rmtree(path)
+            sync_directory(path.parent)
+    except OSError as exc:
+        raise CleanupError(
+            f'WARNING: Plaintext shares may remain in {path}. Delete this directory as root now.'
+        ) from exc
+
+
+def stop(signum, frame):
+    raise KeyboardInterrupt
+
+
+def verify_set(directory, files):
+    """Read the written set back before it can be released."""
+    if {path.name for path in directory.iterdir()} != {MARKER, *files}:
+        raise OSError('Unexpected or missing files in the new set.')
+    for name, content in files.items():
+        path = directory / name
+        info = path.lstat()
+        if not stat.S_ISREG(info.st_mode) or stat.S_IMODE(info.st_mode) != 0o600 or info.st_nlink != 1:
+            raise OSError('Unexpected file type or mode in the new set.')
+        if path.read_bytes() != content.encode('utf-8'):
+            raise OSError('A written file differs from its source.')
+
+
+def same_directory(path, identity):
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return False
+    return (info.st_dev, info.st_ino) == identity
+
+
+def commit_set(work, destination, files):
+    """Write, verify and sync the hidden set, then publish it under its final name."""
+    secure_directory(work)
+    # The marker identifies a partial set after a power failure or SIGKILL.
+    write_private(work / MARKER, 'INCOMPLETE / UNVOLLSTAENDIG. Do not distribute.\n')
+    sync_directory(work)
+    sync_directory(work.parent)
+    for name, content in files.items():
+        write_private(work / name, content)
+    verify_set(work, files)
+    sync_directory(work)
+    (work / MARKER).unlink()
+    sync_directory(work)
+    # The kit lock excludes other generators between this check and the rename.
+    if os.path.lexists(destination):
+        raise FileExistsError('The set already exists.')
+    os.rename(work, destination)
+    sync_directory(destination.parent)
+
+
+def deliver(run, files):
+    """Keep a set on disk only while the operator exports it."""
+    destination = BASE / 'ausgaben' / run
+    work = destination.with_name(WORK_PREFIX + run)
+    if os.path.lexists(work) or os.path.lexists(destination):
+        raise FileExistsError('The set already exists.')
+    identity = None
+    previous = {number: signal.signal(number, stop) for number in STOP_SIGNALS}
+    try:
+        work.mkdir(mode=0o700)
+        info = work.lstat()
+        identity = (info.st_dev, info.st_ino)
+        commit_set(work, destination, files)
+        print(f'Created: {destination}')
+        print('Print each HTML letter or copy the files to encrypted removable storage now.')
+        print('Use a second root terminal if needed. The text file contains the same letter.')
+        print('Check the exported letters before confirming. Ctrl+C or closing this terminal also deletes the set.')
+        while input('Export complete? Type EXPORTED to delete the set from this machine: ') != 'EXPORTED':
+            print('Not confirmed. The plaintext set is still on this machine.')
+    finally:
+        # A second Ctrl+C must not interrupt the deletion.
+        for number in STOP_SIGNALS:
+            signal.signal(number, signal.SIG_IGN)
+        try:
+            # The set has exactly one of these names, even if the rename was interrupted.
+            remove_set(work)
+            if identity and same_directory(destination, identity):
+                remove_set(destination)
+        finally:
+            for number, handler in previous.items():
+                signal.signal(number, handler)
+    print('The plaintext set was deleted from this machine.')
+    print('Test master and infrastructure access before distribution. Verify KDBX access separately.')
+
+
+def require_private_terminal():
     if os.geteuid() != 0:
         raise ValueError('Run the generator locally as root.')
     for path in (Path('/root/rescue'), BASE, BASE / 'ausgaben'):
         secure_directory(path)
     if not sys.stdin.isatty() or not sys.stdout.isatty():
         raise ValueError('Run in an interactive terminal without redirection.')
+
+
+def generate(config, language=None):
+    check_python()
+    if os.path.lexists(BASE / '.setup-backup'):
+        raise ValueError('A previous setup was interrupted. Run setup again before generating letters.')
+    validate(config)
+    language = language or settings_for(config['settings'])['language']
+    require_private_terminal()
+    if leftovers():
+        raise ValueError('The output directory is not empty. Run start-generator.sh --cleanup first.')
+    if not shutil.which('ssss-split') or not shutil.which('ssss-combine'):
+        raise ValueError('Install the ssss package before generating letters.')
     run = uuid.uuid4().hex
     print(f'Creating set {run} in a new output directory.')
     if input('Create new personal envelopes? Type GENERATE: ') != 'GENERATE':
@@ -313,14 +466,12 @@ def generate(config, language=None):
     }
     del secrets
     del bundle
-    destination = BASE / 'ausgaben' / run
-    destination.mkdir(mode=0o700)
-    # A failed write remains visibly incomplete; nothing is silently removed or overwritten.
-    write_private(destination / 'UNVOLLSTAENDIG', 'INCOMPLETE / UNVOLLSTAENDIG. Do not distribute.\n')
+    # Build every document in memory first: rendering errors must not leave files behind.
+    files = {}
     for person in config['people']:
         text = document(person, config['settings'], run, shares, language)
-        write_private(destination / (person['id'] + '.txt'), text)
-        write_private(destination / (person['id'] + '.html'), render_html(text, language))
+        files[person['id'] + '.txt'] = text
+        files[person['id'] + '.html'] = render_html(text, language)
     manifest = {
         'satz_id': run,
         'erstellt_utc': datetime.datetime.now(datetime.UTC).isoformat(),
@@ -329,23 +480,34 @@ def generate(config, language=None):
         'people': config['people'],
         'alle_quoren_geprueft': True,
     }
-    write_private(destination / 'manifest.json', json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')
-    (destination / 'UNVOLLSTAENDIG').unlink()
-    print(f'Created: {destination}')
-    print('Print the local HTML letter for each trustee. The text file contains the same letter.')
-    print('Test master and infrastructure access before distribution. Verify KDBX access separately.')
+    files['manifest.json'] = json.dumps(manifest, ensure_ascii=False, indent=2) + '\n'
+    deliver(run, files)
 
 
-def main():
-    harden()
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--validate', action='store_true', help='Validate installed settings')
-    parser.add_argument(
-        '--validate-file', type=Path, help='Validate a candidate private configuration before installing it'
-    )
-    parser.add_argument('--lang', choices=('en', 'de'), help='Override the language for the new letters')
-    args = parser.parse_args()
-    path = args.validate_file or BASE / 'config.json'
+def cleanup():
+    """Remove sets left by older versions, a killed process or a power failure."""
+    require_private_terminal()
+    entries = leftovers()
+    sets = [path for path in entries if SET_NAME.fullmatch(path.name) and path.is_dir() and not path.is_symlink()]
+    others = [path for path in entries if path not in sets]
+    if sets:
+        print('Plaintext sets on this machine:')
+        for path in sets:
+            print(f'  {path}')
+        print('Hidden .work- sets are incomplete. Distributed letters remain valid.')
+        if input('Delete these sets permanently? Type DELETE: ') != 'DELETE':
+            raise ValueError('Nothing was deleted.')
+        for path in sets:
+            remove_set(path)
+        print(f'Deleted sets: {len(sets)}')
+    if others:
+        raise ValueError(
+            'Review and remove these unexpected entries manually: ' + ', '.join(repr(str(path)) for path in others)
+        )
+    print('No generated sets remain in the output directory.')
+
+
+def read_config(path):
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     with os.fdopen(fd, encoding='utf-8') as stream:
         info = os.fstat(fd)
@@ -356,12 +518,35 @@ def main():
             or stat.S_IMODE(info.st_mode) & 0o077
         ):
             raise ValueError('Expected a regular private configuration file.')
-        config = json.load(stream)
+        return json.load(stream)
+
+
+def main():
+    harden()
+    parser = argparse.ArgumentParser()
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--validate', action='store_true', help='Validate installed settings')
+    mode.add_argument(
+        '--validate-file', type=Path, help='Validate a candidate private configuration before installing it'
+    )
+    mode.add_argument('--cleanup', action='store_true', help='Delete plaintext sets left on this machine')
+    parser.add_argument('--lang', choices=('en', 'de'), help='Override the language for the new letters')
+    args = parser.parse_args()
+    if args.cleanup:
+        # Hosts with an older Python are the ones most likely to hold leftovers.
+        require_private_terminal()
+        with kit_lock():
+            cleanup()
+        return
+    check_python()
     if args.validate or args.validate_file:
-        validate(config)
+        validate(read_config(args.validate_file or BASE / 'config.json'))
         print('Configuration valid.')
-    else:
-        generate(config, args.lang)
+        return
+    require_private_terminal()
+    # Setup cannot replace the kit while letters are generated or exported.
+    with kit_lock():
+        generate(read_config(BASE / 'config.json'), args.lang)
 
 
 if __name__ == '__main__':
@@ -369,6 +554,9 @@ if __name__ == '__main__':
         main()
     except ValueError as exc:
         print(f'Aborted: {exc}', file=sys.stderr)
+        sys.exit(1)
+    except CleanupError as exc:
+        print(exc, file=sys.stderr)
         sys.exit(1)
     except (OSError, KeyError, TypeError, subprocess.SubprocessError, getpass.GetPassWarning):
         print('Check settings, permissions and installation. Do not distribute incomplete output.', file=sys.stderr)

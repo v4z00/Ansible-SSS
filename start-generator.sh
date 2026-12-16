@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
-bash "$script_dir/files/install-voraussetzungen.sh"
+# Validation, cleanup and help must not install packages.
+install=true
+for argument in "$@"; do
+  case "$argument" in --validate|--cleanup|-h|--help) install=false ;; esac
+done
+if [[ "$install" == true ]]; then
+  bash "$script_dir/files/install-voraussetzungen.sh"
+fi
 printf 'Starting the local generator. Administrator access to /root/rescue is required.\n'
 if (( EUID == 0 )); then
   exec /usr/bin/python3 /root/rescue/SSS/bin/generate.py "$@"

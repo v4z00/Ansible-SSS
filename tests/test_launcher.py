@@ -48,6 +48,55 @@ class Launcher(unittest.TestCase):
             self.assertIn('ARG:--ask-become-pass', result.stdout)
             self.assertIn('All prerequisites are installed.', result.stdout)
 
+    @unittest.skipIf(os.geteuid() == 0, 'requires a non-root user')
+    def test_macos_without_homebrew_stops_without_download(self):
+        source = (FILES / 'install-voraussetzungen.sh').read_text()
+        self.assertNotIn('githubusercontent', source)
+        # Drop the Homebrew search path so this test can never reach a real brew.
+        path_line = '  export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"\n'
+        self.assertEqual(source.count(path_line), 1)
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            script = folder / 'installer.sh'
+            script.write_text(source.replace(path_line, '  :\n'))
+            for program, body in [('uname', 'echo Darwin'), ('curl', 'echo DOWNLOAD')]:
+                (folder / program).write_text('#!/bin/sh\n' + body + '\n')
+                (folder / program).chmod(0o700)
+            result = subprocess.run(
+                [shutil.which('bash'), str(script)], env={'PATH': directory}, capture_output=True, text=True
+            )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('https://brew.sh', result.stderr)
+        self.assertNotIn('DOWNLOAD', result.stdout + result.stderr)
+
+    @unittest.skipIf(os.geteuid() == 0, 'requires a non-root user')
+    def test_validate_and_cleanup_do_not_install_packages(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            (folder / 'files').mkdir()
+            shutil.copyfile(FILES.parent / 'start-generator.sh', folder / 'start-generator.sh')
+            (folder / 'files/install-voraussetzungen.sh').write_text('echo INSTALLER\n')
+            programs = folder / 'programs'
+            programs.mkdir()
+            (programs / 'sudo').write_text('#!/bin/sh\nprintf "ARG:%s\\n" "$@"\n')
+            (programs / 'sudo').chmod(0o700)
+            for arguments, installs in [
+                ([], True),
+                (['--lang', 'de'], True),
+                (['--validate'], False),
+                (['--cleanup'], False),
+            ]:
+                result = subprocess.run(
+                    ['bash', str(folder / 'start-generator.sh'), *arguments],
+                    env={**os.environ, 'PATH': str(programs) + os.pathsep + os.environ['PATH']},
+                    capture_output=True,
+                    text=True,
+                )
+                with self.subTest(arguments=arguments):
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual('INSTALLER' in result.stdout, installs)
+                    self.assertIn('ARG:/root/rescue/SSS/bin/generate.py', result.stdout)
+
     def test_start_from_other_directory_and_no_browser(self):
         with tempfile.TemporaryDirectory(prefix='sss launcher ') as directory:
             folder = Path(directory)

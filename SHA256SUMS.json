@@ -14,7 +14,7 @@
     },
     ".githooks/staging_manifest.py": {
       "mode": "0644",
-      "sha256": "ad1aa44162f681ed5b5a27e5849bdda1b1c6832fb377f799ad6fc9f971eaac83"
+      "sha256": "a4ee5a430cd0a166abd6883e9c983dfe57e5a520fd610931d8e7ec06a490d035"
     },
     ".github/CODEOWNERS": {
       "mode": "0644",
@@ -26,7 +26,7 @@
     },
     ".github/workflows/ci.yml": {
       "mode": "0644",
-      "sha256": "34f24d2ed587cac204fdf0d72b73051b2934234f1ff681a66ce540d304053e1d"
+      "sha256": "f4c51b0f136e3669fbce63b5944023b9794f54889c60fdb6265033929884c60f"
     },
     ".gitignore": {
       "mode": "0644",
@@ -34,7 +34,7 @@
     },
     "CHANGELOG.md": {
       "mode": "0644",
-      "sha256": "34cdc940d0fc5a132072a3350950620bd200f77c27f59dc983b81d8ca56b0b28"
+      "sha256": "8c45fc7b11fc87d3513e272b6e6dcfad2c465e6eb68f92baa10d69f34dcb1932"
     },
     "LICENSE": {
       "mode": "0644",
@@ -42,11 +42,11 @@
     },
     "README.de.md": {
       "mode": "0644",
-      "sha256": "0fb10aa1b303c53e5ac714b2ba5758d2926beb8c531bfc5c0ed2b8f467c0b998"
+      "sha256": "e2ced7d60ecb7034561831cc6b2c670e2f8d88a9b32541c031e961c0bc1c1411"
     },
     "README.md": {
       "mode": "0644",
-      "sha256": "4bd36d0093e051a1226fa3dfc0d9f82bcf6b1a253ae1e3369b74b2532cbb9679"
+      "sha256": "5608d82f5d6fa42c273e39ecdc08d368a63392f980ec8cdca1bc4a3e62f28e6c"
     },
     "SECURITY.md": {
       "mode": "0644",
@@ -54,7 +54,7 @@
     },
     "VERSION.txt": {
       "mode": "0644",
-      "sha256": "8a3dad16d348c163566a456fcf650d85d7aeeda5e53d01ee1fa8dc15212915a7"
+      "sha256": "800cf1c0392b24de7c0a1c6ea6778ecb433dec71c49a150bce96a98477527b2f"
     },
     "controller-addon.json": {
       "mode": "0644",
@@ -70,7 +70,7 @@
     },
     "files/generate.py": {
       "mode": "0644",
-      "sha256": "dae0e285b81265096258f4e0c8282f6f3e55a58177857bc83b1217786ab1ff4e"
+      "sha256": "7ff4fe390620b956a2e701768667b24eea32576f013d5966a30b942685086ef3"
     },
     "files/install-voraussetzungen.ps1": {
       "mode": "0644",
@@ -78,11 +78,15 @@
     },
     "files/install-voraussetzungen.sh": {
       "mode": "0755",
-      "sha256": "484975555dad9c1b47a9d821e8b59304ff4cdaa34aea97c7329ff33e2cf48656"
+      "sha256": "3da67d213ad0a651f6248712ae9be9f613c712d13dcc3a5966563223fdb7d1e3"
+    },
+    "files/install_kit.py": {
+      "mode": "0644",
+      "sha256": "f7b5135632eb2850e5c879ee1f766aae73b9391e0008ecddbaa465ab3c79edda"
     },
     "files/notfall_entschluesselung.html": {
       "mode": "0644",
-      "sha256": "0a9338ad40e76bd99a2100dacf2ae659d4b5e8e4ff9e6b6b21c8476b87c521ed"
+      "sha256": "0d17357fb7d02546ffb7e101aa4b5630fdf5a5feb31e343742a249b1f34f2e5a"
     },
     "files/recover.py": {
       "mode": "0644",
@@ -114,11 +118,11 @@
     },
     "guides/START-HERE.md": {
       "mode": "0644",
-      "sha256": "8ef195b6e3efe05f43b729e3bf481db5dc6fc00233e911faa722b95ca4bca1f2"
+      "sha256": "cc4a77cc0feb7389360caebde69265eb2817b8fd85f650a179d9657035a542d1"
     },
     "guides/START-HIER.md": {
       "mode": "0644",
-      "sha256": "c1477111ef39dcfde8667cfc2a78d0cf18bddc4524ba9440664d6f5d032d5617"
+      "sha256": "d44be3fe030685511e68031c8538a9047f23c7a41fe8a9e0a08d609c1847b932"
     },
     "integration/sss.json": {
       "mode": "0644",
@@ -126,7 +130,7 @@
     },
     "integration/sss.md": {
       "mode": "0644",
-      "sha256": "e293488dfe41a9cfdf986fb190f2c950e090f7b4d4b97d5797af39540c4bf354"
+      "sha256": "391308d07175c1234b403fe17324ebfd84f255105b88917f4d62a17c1e6c3b9b"
     },
     "integration/sss.sh": {
       "mode": "0755",
@@ -142,27 +146,31 @@
     },
     "setup.yml": {
       "mode": "0644",
-      "sha256": "55c6c224b2438ce1a9e8b3c9f2ef61b6af2c78e389b1f5cc460ef08e935acf46"
+      "sha256": "33eb6a56944840f56c1e02d2dbd9be5cd22cdaa8904d5cb070e483723cf31e9b"
     },
     "start-generator.sh": {
       "mode": "0755",
-      "sha256": "01c419d99376a36ae323425b42f8897055caa4f35dfc9818303f582014163a2c"
+      "sha256": "661627105e7eee0f26eafde91f8653c7381670bf86587db5c999f5e8661bf63e"
     },
     "tests/browser.cjs": {
       "mode": "0644",
-      "sha256": "732da1c2e1019e89dcf1b0ded8a5f00b76ae689d0189551978da05fd8f608700"
+      "sha256": "0f2305f705ee9039796dbc73e36bf0ca7aa464735493da4c251076b8ce8079e3"
     },
     "tests/test_addon.py": {
       "mode": "0644",
-      "sha256": "c3c7da11230001c93cd5239e92409493a331029ca44cafd09f671ead7dc1153d"
+      "sha256": "858c941f922ba51488158d006442f3c4315a8738921e500fa071b051adc2595f"
     },
     "tests/test_launcher.py": {
       "mode": "0644",
-      "sha256": "cbd9f3bd581db506be5c7041e85b079f5f3ab3eb0e3d9c547a5763e11d8bc077"
+      "sha256": "4af11ff2d7ffac160a96ce2729e22dab85521affc166dbf80d31b5c403dbe459"
+    },
+    "tests/test_setup.py": {
+      "mode": "0644",
+      "sha256": "f7fe44aa93cf748d46bb32edf45307211fa7b112c3e3a6f622a479b346eca694"
     },
     "tests/test_sss.py": {
       "mode": "0644",
-      "sha256": "e369ed4a25a9aeb07df45d381c39e57b2009a86e1619766fc00088586d938877"
+      "sha256": "a37f9f01fdac9348115aa7e0b299fd6528f5a6db767bafa3c90f72fe7c293c30"
     }
   },
   "profile": "SSS",

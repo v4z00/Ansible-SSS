@@ -34,13 +34,11 @@ if [[ "$(uname -s)" == Darwin ]]; then
     exit 1
   fi
   if ! command -v brew >/dev/null 2>&1; then
-    printf 'Downloading the Homebrew installer. It will request administrator access.\n'
-    brew_installer="$(mktemp -t sss-homebrew)"
-    trap 'rm -f -- "$brew_installer"' EXIT
-    curl --fail --silent --show-error --location https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh -o "$brew_installer"
-    /bin/bash "$brew_installer"
+    # Never download and run an unpinned installer on a recovery computer.
+    printf 'Homebrew is missing. Install it yourself from https://brew.sh, then start this launcher again.\n' >&2
+    printf 'Missing packages: %s\n' "${packages[*]}" >&2
+    exit 1
   fi
-  command -v brew >/dev/null 2>&1 || { printf 'Homebrew installation is incomplete.\n' >&2; exit 1; }
   brew_packages=()
   for package in "${packages[@]}"; do
     case "$package" in
