@@ -1,5 +1,11 @@
 # Changelog / Änderungsverlauf
 
+## 0.1.4 – 2026-12-16
+
+The Python generation and recovery tools are checked by Ruff and tested in CI on Ubuntu and Debian 12/13.
+
+Die Python-Werkzeuge zur Erzeugung und Wiederherstellung werden mit Ruff geprüft und in der CI auf Ubuntu und Debian 12/13 getestet.
+
 ## 2026-12-06 – CI and dependencies / CI und Abhängigkeiten
 
 CI checks repository Ruff settings and formatting. Weekly grouped dependency updates target staging.
