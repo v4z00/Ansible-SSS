@@ -26,7 +26,7 @@
     },
     ".github/workflows/ci.yml": {
       "mode": "0644",
-      "sha256": "5efa20011e93cfd8bdb54d7aef5fc20790b93c7be4a55b4931e2ec3ab74f05a9"
+      "sha256": "f4c51b0f136e3669fbce63b5944023b9794f54889c60fdb6265033929884c60f"
     },
     ".gitignore": {
       "mode": "0644",
@@ -166,7 +166,7 @@
     },
     "tests/test_setup.py": {
       "mode": "0644",
-      "sha256": "b0f2cef7b11769d05dc9498e1b63e19f0420301f042e873dbe90b29768e97080"
+      "sha256": "f7fe44aa93cf748d46bb32edf45307211fa7b112c3e3a6f622a479b346eca694"
     },
     "tests/test_sss.py": {
       "mode": "0644",

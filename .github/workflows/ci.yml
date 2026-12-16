@@ -36,7 +36,7 @@ jobs:
           apt_command=(apt-get)
           if (( EUID != 0 )); then apt_command=(sudo apt-get); fi
           "${apt_command[@]}" update
-          "${apt_command[@]}" install -y --no-install-recommends ca-certificates git python3-venv nodejs ssss
+          "${apt_command[@]}" install -y --no-install-recommends ca-certificates git python3-apt python3-venv nodejs ssss
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -95,7 +95,14 @@ jobs:
         if: matrix.container != ''
         env:
           SSS_DISPOSABLE_HOST: '1'
-        run: python3 -m pytest -ra tests/test_setup.py::DisposableHost
+        run: |
+          log="$RUNNER_TEMP/setup.log"
+          if ! python3 -m pytest -ra --tb=short tests/test_setup.py::DisposableHost 2>&1 | tee "$log"; then
+            # Show the synthetic failure on the run page.
+            message="$(tail -n 40 "$log" | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+            echo "::error title=Disposable container test::$message"
+            exit 1
+          fi
 
       - name: ansible-lint production profile
         run: ansible-lint --offline --profile production setup.yml

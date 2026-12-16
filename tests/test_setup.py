@@ -380,7 +380,7 @@ class DisposableHost(unittest.TestCase):
             while not re.search(prompt, output):
                 self.assertLess(time.monotonic(), deadline, output)
                 if select.select([terminal], [], [], 1)[0]:
-                    output += os.read(terminal, 4096).decode()
+                    output += os.read(terminal, 4096).decode('utf-8', 'replace')
             output = ''
             os.write(terminal, (reply + '\n').encode())
 
